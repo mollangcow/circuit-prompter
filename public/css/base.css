@@ -1,0 +1,529 @@
+/* Base: reset, type, icons, buttons, inputs, custom select menus, modals,
+   toast, scroll bars and the small utilities every area uses. */
+
+/* Layer order: `controls` (the shared button contract) wins over
+   `control-groups` (compact control rows, layout.css and camera.css), and
+   both win over unlayered rules for the properties they mark !important. */
+@layer controls, control-groups;
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-text-strong);
+}
+
+/* Placeholder text is regular weight, whatever the field's own weight:
+   inputs and the editable fields that draw their hint with ::before. */
+::placeholder,
+.rich-chat-input:empty::before,
+.rich-chat-input.is-empty::before,
+[contenteditable][data-placeholder]::before {
+  font-weight: 400 !important;
+}
+
+/* Feather icons draw at 80 % of their box. */
+svg.feather,
+#btn-top-port-refresh svg {
+  transform: scale(var(--icon-scale));
+  transform-origin: center;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.cp22-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Scroll bars stay invisible until the element scrolls (.is-scrolling is set
+   for 800 ms by a scroll listener). */
+* {
+  scrollbar-color: transparent transparent !important;
+  scrollbar-width: thin;
+}
+
+.is-scrolling {
+  scrollbar-color: rgba(148, 163, 184, 0.72) transparent !important;
+}
+
+/* ---- Buttons ----------------------------------------------------------
+   One contract for ordinary buttons. Its declarations are !important inside
+   the `controls` layer, so no screen rule can change a button's size or
+   colours directly: a group restyles its buttons through the --button-*
+   custom properties instead. Selectable list items, tabs, cards, circuit
+   drawings and the chat composer keep their own component styles. */
+@layer controls {
+  :root {
+    --button-duration: 160ms;
+    --button-primary: var(--ds-color-primary, #457DED);
+    --button-primary-hover: var(--ds-color-primary-hover, #3668CF);
+    --button-primary-pressed: var(--ds-color-primary-pressed, #2953A8);
+    /* Gray buttons share one fill with the other light-gray surfaces. */
+    --button-secondary: var(--ds-fill-subtle, #EAEDF3);
+    --button-secondary-hover: var(--ds-fill-subtle-hover, #D4D9E2);
+    --button-secondary-pressed: var(--ds-fill-subtle-pressed, #C5CDD9);
+    --button-tertiary: var(--ds-fill-subtle, #EAEDF3);
+    --button-tertiary-hover: var(--ds-fill-subtle-hover, #D4D9E2);
+    --button-tertiary-pressed: var(--ds-fill-subtle-pressed, #C5CDD9);
+    --button-ink: #344158;
+  }
+
+  :where(button, .btn):not(:where(#btn-send, .cp22-test-play, .cp22-test-help, .cp22-test-link, .cp22-ask-chip, .cp22-cam-close, .cp22-cam-switch, .chat-input-container *, [role="tab"], [role="tablist"] *, .cp2-settings-tabs *, [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], .project-item, .slash-item, .pin-donut-item, .pin-donut-single-chip, .custom-select-menu-item, .serial-port-menu-item, .project-context-menu-item, .viewfinder-selection-action-item, .cp2-pin-menu button, .cp2-answer-option, .cp2-answer-option *, .cp2-part-card, .cp2-part-card *, .cp2-pin-trigger, .cp2-board-drawing *, .cp2-copy-btn, .cp22-drag-hint-close)) {
+    --button-height: 40px;
+    --button-font: 15px;
+    --button-weight: 500;
+    --button-padding: 18px;
+    --button-icon: 20px;
+    --button-bg: var(--button-tertiary);
+    --button-hover: var(--button-tertiary-hover);
+    --button-pressed: var(--button-tertiary-pressed);
+    --button-fg: var(--button-ink);
+    --button-border: transparent;
+    --button-focus: #1d2433;
+    box-sizing: border-box !important;
+    min-height: var(--button-height) !important;
+    height: var(--button-height) !important;
+    border: 1px solid var(--button-border) !important;
+    /* --button-radius and --button-corner-shape let a group shape its members. */
+    border-radius: var(--button-radius, 999px) !important;
+    corner-shape: var(--button-corner-shape, var(--ds-pill-shape)) !important;
+    padding: 0 var(--button-padding) !important;
+    background: var(--button-bg) !important;
+    color: var(--button-fg) !important;
+    font-family: var(--ds-font-sans, sans-serif) !important;
+    font-size: var(--button-font) !important;
+    font-weight: var(--button-weight) !important;
+    line-height: 1.3 !important;
+    text-decoration: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    cursor: pointer;
+    transition: background-color var(--button-duration) ease, color var(--button-duration) ease, border-color var(--button-duration) ease, box-shadow var(--button-duration) ease, opacity var(--button-duration) ease !important;
+
+    &:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--button-hover) !important; }
+    &:active:not(:disabled):not([aria-disabled="true"]) { background: var(--button-pressed) !important; }
+    &:focus-visible { box-shadow: inset 0 0 0 2px var(--button-focus) !important; }
+    &:is(:disabled, [aria-disabled="true"]):not(.hidden):not([aria-hidden="true"]):not(.is-send-hidden) { opacity: .42 !important; cursor: not-allowed !important; }
+    & :where(span, strong, b) { font-size: inherit !important; font-weight: inherit !important; color: inherit !important; }
+    & :where(svg, i) { width: var(--button-icon) !important; height: var(--button-icon) !important; color: inherit !important; flex-shrink: 0; }
+
+    /* Sizes. Paired actions take their size from the action group, never their colour. */
+    &:where([data-button-size="l"], #btn-create-project, #btn-open-project-create, .scan-choice-actions .btn, .scan-choice-controls .custom-select-trigger, .modal-footer .btn, .cp2-question-footer .btn, .cp2-review-footer .btn) {
+      --button-height: 48px; --button-font: 17px; --button-weight: 600; --button-padding: 22px; --button-icon: 22px;
+    }
+    /* XL: the main actions of the tool dock. */
+    &:where([data-button-size="xl"]) {
+      --button-height: 56px; --button-font: 18px; --button-weight: 600; --button-padding: 26px; --button-icon: 24px;
+    }
+    &:where([data-button-size="s"], .cp2-move-buttons .btn, .btn-close, .project-more-btn, .app-toast-close, .cp2-choice-toggle) {
+      --button-height: 32px; --button-font: 13px; --button-weight: 400; --button-padding: 12px; --button-icon: 16px;
+    }
+
+    /* Variants. Ordinary neutral controls are Tertiary. */
+    &:where([data-button-variant="secondary"], .btn-secondary, #cp2-actions .btn:not(.btn-primary)) {
+      --button-bg: var(--button-secondary); --button-hover: var(--button-secondary-hover); --button-pressed: var(--button-secondary-pressed); --button-fg: #1C2433;
+    }
+    &:where([data-button-variant="primary"], .btn-primary) {
+      --button-bg: var(--button-primary); --button-hover: var(--button-primary-hover); --button-pressed: var(--button-primary-pressed); --button-fg: #FFF; --button-focus: #c2cbd7;
+    }
+    &:where([data-button-variant="tertiary"], .btn-tertiary, .btn-close, .scan-choice-cancel, .cp2-choice-cancel, .cp2-edit-actions .btn:not(.btn-primary), #btn-resume-cancel) {
+      --button-bg: var(--button-tertiary); --button-hover: var(--button-tertiary-hover); --button-pressed: var(--button-tertiary-pressed); --button-fg: var(--button-ink);
+    }
+    &:where([data-button-variant="danger"], .btn-danger) {
+      --button-bg: #FFF0F2; --button-hover: #FFE0E5; --button-pressed: #FFCCD5; --button-fg: #BA344F; --button-focus: #D65470;
+    }
+    /* Quaternary: a transparent resting surface for low-emphasis actions. */
+    &:where([data-button-variant="quaternary"], .btn-quaternary, #btn-project-panel-toggle, #btn-settings, .project-more-btn) {
+      --button-bg: transparent; --button-hover: var(--ds-surface-hover, #E6EAF0); --button-pressed: var(--ds-fill-subtle-hover, #D4D9E2); --button-fg: var(--button-ink);
+    }
+    &:where(.hardware-port-control.is-board-unrecognized .serial-port-trigger) {
+      --button-bg: #FFF0F2; --button-hover: #FFE0E5; --button-pressed: #FFCCD5; --button-fg: #BA344F; --button-focus: #D65470;
+    }
+    /* Symbol-only controls are circles; text and symbol+text controls are capsules. */
+    &:where([data-button-content="icon"], .btn-icon, .btn-close, .header-menu-btn, .project-more-btn, .hardware-refresh-btn, .app-toast-close, .cp2-choice-toggle, .cp2-move-buttons .btn) {
+      width: var(--button-height) !important;
+      min-width: var(--button-height) !important;
+      max-width: var(--button-height) !important;
+      padding: 0 !important;
+      flex: 0 0 var(--button-height) !important;
+    }
+  }
+
+  /* The transparent pin hit area keeps its electrical colour and printed size. */
+  .cp2-pin-trigger { border-radius: 999px !important; corner-shape: var(--ds-pill-shape) !important; outline: none !important; }
+  .cp2-pin-trigger:focus-visible { box-shadow: inset 0 0 0 2px #1C2433 !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root { --button-duration: 0ms; }
+  }
+}
+
+.btn {
+  display: flex;
+}
+
+/* A red action button (delete, reset) in dialogs. */
+.btn.cp22-btn-red {
+  --button-bg: #D64545;
+  --button-hover: #C23B3B;
+  --button-pressed: #A93232;
+  --button-fg: #FFF;
+  --button-focus: #F2B8B8;
+}
+
+.btn svg.feather-plus {
+  stroke-width: 2.6;
+}
+
+/* ---- Inputs ----------------------------------------------------------- */
+input,
+select {
+  border: 1px solid var(--ds-border-control);
+  border-radius: var(--ds-radius-pill);
+  corner-shape: var(--ds-pill-shape);
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text-strong);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-font-size-md);
+  transition: border-color var(--ds-duration-base) var(--ds-ease-standard), box-shadow var(--ds-duration-base) var(--ds-ease-standard), background var(--ds-duration-base) var(--ds-ease-standard);
+}
+
+:is(input:not([type="radio"]):not([type="checkbox"]):not([type="range"]), select, textarea):focus {
+  border-color: var(--ds-color-primary);
+  box-shadow: inset 0 0 0 1px var(--ds-color-primary);
+  outline: none;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.form-group label {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.form-group :is(input, select) {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.55rem 0.78rem;
+  outline: none;
+}
+
+/* ---- Custom select menus (js/ui/select.js) ---------------------------- */
+select.custom-select-source {
+  display: none !important;
+}
+
+.custom-select-preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: var(--custom-select-menu-left, auto);
+  right: var(--custom-select-menu-right, 0);
+  z-index: 80;
+  width: var(--custom-select-menu-width, max-content);
+  min-width: 100%;
+  max-width: min(520px, calc(100vw - 2rem));
+  max-height: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  overflow-y: auto;
+  padding: 0.28rem;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transform-origin: top right;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0s;
+}
+
+/* A closed menu stays in the layout (invisible) so it can fade. */
+.custom-select-menu.hidden {
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.98);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
+}
+
+.custom-select-menu-title {
+  padding: 0.4rem 0.48rem 0.3rem;
+  background: #ffffff;
+  color: var(--gry-800, #354055);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.custom-select-menu-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  padding: 0.32rem 0.48rem 0.22rem;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ds-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.25;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.custom-select-menu-item {
+  width: 100%;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: var(--ds-menu-item-padding);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-text-strong);
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.custom-select-menu-item:hover,
+.custom-select-menu-item[aria-selected="true"] {
+  background: #f1f4f8;
+}
+
+/* ---- Modals ----------------------------------------------------------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.22);
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.22s ease, visibility 0s linear 0s;
+}
+
+/* A closed modal stays laid out (invisible) so it can fade and rise. */
+.modal-backdrop.hidden {
+  display: flex !important;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+}
+
+.modal-backdrop .modal {
+  width: min(560px, 92vw);
+  max-width: 92vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 44px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.18);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+@supports (corner-shape: squircle) {
+  .modal-backdrop .modal {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+.modal-backdrop.hidden .modal {
+  opacity: 0;
+  transform: translateY(18px) scale(0.96);
+}
+
+.modal-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 68px;
+  padding: 20px 24px;
+  background: #ffffff;
+}
+
+.modal-header h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  font-size: 1.4rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.modal-header h3 :is(svg, i) {
+  width: 1.08rem;
+  height: 1.08rem;
+  color: var(--text-primary);
+  stroke-width: 2.45;
+}
+
+.modal-header h3 .settings-filled-icon {
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 24px;
+  overflow-y: auto;
+  background: #ffffff;
+}
+
+.modal-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+  margin-top: 0.2rem;
+  padding-top: 0.35rem;
+}
+
+.modal-footer .btn {
+  white-space: nowrap;
+}
+
+.btn-close {
+  display: inline-flex;
+}
+
+/* A short notice (confirmDialog without a title): the sentence, then the buttons. */
+#cp22-confirm-title p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--ds-text-strong, #1C2433);
+}
+
+/* ---- Toast (js/ui/toast.js) ------------------------------------------- */
+.app-toast {
+  position: fixed;
+  left: var(--cp22-toast-x, 50%);
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  max-width: min(var(--cp22-toast-w, 90vw), 720px);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid rgba(29, 36, 51, 0.4);
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.3);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.app-toast.show {
+  opacity: 1;
+}
+
+.app-toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.app-toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-toast-close {
+  display: flex;
+  flex: none;
+}
+
+/* ---- Empty list state -------------------------------------------------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 2rem;
+  color: var(--text-muted);
+  text-align: center;
+}

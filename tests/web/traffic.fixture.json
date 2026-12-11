@@ -1,0 +1,137 @@
+{
+  "title": "버튼으로 세 LED 켜고 끄기",
+  "behavior": "버튼을 누를 때마다 빨강·노랑·초록 LED가 함께 켜지거나 꺼집니다.",
+  "board": "uno-r3",
+  "notes": [],
+  "parts": [
+    {
+      "id": "SW1",
+      "catalogId": "pushbutton",
+      "name": "버튼",
+      "pinOrder": [
+        "A1",
+        "B1",
+        "A2",
+        "B2"
+      ]
+    },
+    {
+      "id": "LED0",
+      "catalogId": "led-red",
+      "name": "red LED",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "R0",
+      "catalogId": "resistor",
+      "name": "330Ω 저항",
+      "value": "330",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "LED1",
+      "catalogId": "led-yellow",
+      "name": "yellow LED",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "R1",
+      "catalogId": "resistor",
+      "name": "330Ω 저항",
+      "value": "330",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "LED2",
+      "catalogId": "led-green",
+      "name": "green LED",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "R2",
+      "catalogId": "resistor",
+      "name": "330Ω 저항",
+      "value": "330",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "button",
+      "endpoints": [
+        "SW1:A1",
+        "UNO:D2"
+      ]
+    },
+    {
+      "id": "ground",
+      "endpoints": [
+        "SW1:B1",
+        "UNO:GND",
+        "LED0:K",
+        "LED1:K",
+        "LED2:K"
+      ]
+    },
+    {
+      "id": "redDrive",
+      "endpoints": [
+        "UNO:D3",
+        "R0:1"
+      ]
+    },
+    {
+      "id": "redLed",
+      "endpoints": [
+        "R0:2",
+        "LED0:A"
+      ]
+    },
+    {
+      "id": "yellowDrive",
+      "endpoints": [
+        "UNO:D4",
+        "R1:1"
+      ]
+    },
+    {
+      "id": "yellowLed",
+      "endpoints": [
+        "R1:2",
+        "LED1:A"
+      ]
+    },
+    {
+      "id": "greenDrive",
+      "endpoints": [
+        "UNO:D5",
+        "R2:1"
+      ]
+    },
+    {
+      "id": "greenLed",
+      "endpoints": [
+        "R2:2",
+        "LED2:A"
+      ]
+    }
+  ]
+}

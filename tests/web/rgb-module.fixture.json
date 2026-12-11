@@ -1,0 +1,17 @@
+{
+  "title": "버튼으로 RGB 모듈 색상 순환",
+  "behavior": "처음 빨강으로 켜지고 버튼을 누를 때마다 빨강 → 초록 → 파랑 → 꺼짐을 반복합니다.",
+  "board": "uno-r4-wifi",
+  "notes": [],
+  "parts": [
+    {"id":"SW","catalogId":"pushbutton","name":"택트 스위치","pinOrder":["A1","B1","A2","B2"]},
+    {"id":"RGB","catalogId":"rgb-led-module","name":"RGB LED 모듈","variant":"cathode","currentLimiting":"onboard","pinOrder":["B","G","R","COM"]}
+  ],
+  "nets": [
+    {"id":"button","endpoints":["UNO:D2","SW:A1"]},
+    {"id":"ground","endpoints":["UNO:GND","SW:B1","RGB:COM"]},
+    {"id":"blue","endpoints":["UNO:D9","RGB:B"]},
+    {"id":"green","endpoints":["UNO:D10","RGB:G"]},
+    {"id":"red","endpoints":["UNO:D11","RGB:R"]}
+  ]
+}

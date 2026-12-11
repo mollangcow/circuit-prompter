@@ -1,0 +1,162 @@
+/* Design tokens: colours, surfaces, type, radii, spacing and motion shared
+   by every stylesheet. Diagrams and illustrations use their own palette
+   (js/domain/diagram-colors.mjs, catalog.mjs). */
+:root {
+  color-scheme: light;
+
+  /* UI color scales (for the interface only).
+     Blue: hue 262 in OKLCH, Blue700 #457DED is the primary. Lightness steps
+     .975 .945 .895 .835 .765 .688 .610 .540 .460. Chroma rises with the number
+     (.011 .025 .050 .081 .119 .160 .179, then .168 .145); the lightest steps
+     are held inside sRGB. Gry: grays on Blue's hue (262), light to dark. */
+  --blue-100: #F3F7FE;
+  --blue-200: #E4EDFF;
+  --blue-300: #CBDDFE;
+  --blue-400: #ADCAFE;
+  --blue-500: #89B2FF;
+  --blue-600: #6397FD;
+  --blue-700: #457DED;
+  --blue-800: #3668CF;
+  --blue-900: #2953A8;
+  --gry-100: #F3F5F9;
+  --gry-200: #EAEDF3;
+  --gry-300: #E2E6ED;
+  --gry-400: #D4D9E2;
+  --gry-500: #B9C1CF;
+  --gry-600: #A2ACBD;
+  --gry-700: #66738B;
+  --gry-800: #354055;
+  --gry-900: #1C2433;
+
+  /* Brand: the primary is Blue700; hover and pressed are the next two steps,
+     soft fills are Blue100 and Blue200. White text on Blue700 is 3.9:1. */
+  --ds-color-primary: var(--blue-700);
+  --ds-color-primary-hover: var(--blue-800);
+  --ds-color-primary-pressed: var(--blue-900);
+  --ds-color-primary-soft: var(--blue-100);
+  --ds-color-primary-border: var(--blue-300);
+  --ds-color-accent: #ec4899;
+  --ds-color-danger: #ef4444;
+  --ds-color-danger-hover: #dc2626;
+  --ds-color-danger-soft: #fff1f1;
+  --ds-color-success: #16a34a;
+  --ds-color-success-soft: #ecfdf3;
+
+  /* Surfaces */
+  --ds-surface-page: var(--gry-100);
+  --ds-surface-panel: #ffffff;
+  --ds-surface-canvas: var(--gry-100);
+  --ds-surface-raised: #ffffff;
+  --ds-surface-hover: var(--gry-300);
+
+  /* Light gray fills (gray buttons, choice options, chips) and their hover and
+     pressed steps; the hover step is clearly darker so the pointer reads. */
+  --ds-fill-subtle: var(--gry-200);
+  --ds-fill-subtle-hover: var(--gry-400);
+  --ds-fill-subtle-pressed: var(--gry-500);
+  --ds-surface-code: var(--gry-900);
+
+  /* Text */
+  --ds-text-strong: var(--gry-900);
+  --ds-text-body: var(--gry-800);
+  --ds-text-muted: var(--gry-700);
+  --ds-text-inverse: #ffffff;
+
+  /* Borders and focus */
+  --ds-border-subtle: rgba(15, 23, 42, 0.13);
+  --ds-border-control: rgba(148, 163, 184, 0.34);
+
+  /* Effects */
+  --ds-focus-ring: 0 0 0 3px rgba(69,125,237, 0.3);
+
+  /* Radius */
+  --ds-radius-xs: 8px;
+  --ds-radius-sm: 12px;
+  --ds-radius-md: 16px;
+  --ds-radius-lg: 24px;
+  --ds-radius-pill: 999px;
+  /* Capsules and circles keep plain round corners, no squircle. */
+  --ds-pill-shape: round;
+
+  /* Spacing */
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+  --ds-space-5: 1.25rem;
+  --ds-space-6: 1.5rem;
+
+  /* Typography */
+  --ds-font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --ds-font-mono: 'JetBrains Mono', monospace;
+  --ds-font-size-xs: 0.6rem;
+  --ds-font-size-sm: 0.8rem;
+  --ds-font-size-md: 1rem;
+  --ds-line-tight: 1.15;
+  --ds-weight-medium: 700;
+  --ds-weight-bold: 850;
+  --ds-button-font-weight: 500;
+  --ds-prompt-input-font-weight: 500;
+
+  /* Controls */
+  --ds-control-height-md: 42px;
+  --ds-control-height-lg: 46px;
+  --ds-control-gap: 0.5rem;
+
+  /* Motion */
+  --ds-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ds-duration-fast: 0.14s;
+  --ds-duration-base: 0.2s;
+
+  /* Short aliases used by the older rules (final values). */
+  --bg-gradient: #EEEFFA;
+  --primary: var(--ds-color-primary, #457DED);
+  --primary-hover: var(--ds-color-primary-hover, #3668CF);
+  --accent-1: #1C2433;
+  --accent-2: #ec4899;
+  --glass-bg: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(15, 23, 42, 0.13);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #66738B;
+  --icon-scale: 0.8;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Component tokens: button paddings, toolbar controls, chat composer,
+     project panel. */
+  --ds-button-padding-icon: 0;
+  --ds-button-padding-standard: 0.4rem 0.9rem;
+  --ds-button-padding-wide: 0.5rem 1rem;
+  --ds-button-padding-extra-wide: 0.5rem 1.4rem;
+  --ds-button-padding-chip: 0 0.7rem;
+  --ds-button-padding-toolbar: 0 0.9rem;
+  --ds-button-padding-toolbar-split: 0 0.8rem;
+  --ds-control-shell-padding: 0;
+  --ds-select-preview-padding: 0;
+  --ds-toolbar-select-preview-padding: 0 8px 0 12px;
+  --ds-toolbar-select-arrow-gap: 0.35rem;
+  --ds-toolbar-select-arrow-size: 0.42rem;
+  --ds-toolbar-control-label-padding-left: 16px;
+  --ds-toolbar-control-end-padding-right: 4px;
+  --ds-camera-preview-padding: 0 1.8rem 0 0.8rem;
+  --ds-scan-camera-preview-padding: 0.6rem 2.2rem 0.6rem 0.8rem;
+  --ds-menu-item-padding: 0.4rem 0.6rem;
+  --ds-workspace-toolbar-height: 40px;
+  --ds-workspace-toolbar-font-size: 1rem;
+  --ds-workspace-toolbar-icon-size: 14px;
+  --ds-project-screen-transition-blur: 10px;
+  --ds-project-screen-transition-offset: 10px;
+  --ds-chat-composer-height: 56px;
+  --ds-chat-composer-gap: 0.55rem;
+  --ds-chat-latest-code-offset: 0.85rem;
+  --ds-chat-composer-radius: 28px;
+  --ds-chat-composer-line-height: 1.45;
+  --ds-chat-composer-padding-y: 0.95rem;
+  --ds-chat-composer-max-lines: 7;
+  --ds-chat-composer-focus-ring: rgba(29,36,51, 0.32);
+  --ds-top-control-inner-bg: var(--ds-surface-canvas);
+  --project-panel-width: 245px;
+  --project-panel-top-offset: 3.7rem;
+  --project-panel-bottom-offset: 1rem;
+  --layout-outer-bottom-gap: 0rem;
+}

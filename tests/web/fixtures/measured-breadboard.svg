@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="231.024px" height="150.945px" viewBox="0 0 81.5 53.25">
+  <title>Measured 400-point breadboard - 81.5 x 53.25 mm</title>
+  <desc>400-point breadboard drawing based only on supplied physical measurements.</desc>
+  <metadata>
+    BOARD_PROFILE=PHOTO_CALIBRATED_400;
+    BODY_MM=81.5x53.25;
+    MAIN_X_PITCH_MM=2.491379;
+    MAIN_Y_PITCH_MM=2.5;
+    MAIN_TERMINALS=300;
+    POWER_RAIL_TERMINALS=100;
+    FIGMA_A4_FRAME_PX=595.276x841.890;
+    FIGMA_IMPORT_SIZE_PX=231.024x150.945;
+    PRINTED_BODY_MM=81.5x53.25;
+    MAIN_X_END_CENTER_SPAN_MM=72.25;
+    POWER_X_END_CENTER_SPAN_MM=70.5;
+    MAIN_BANK_SPAN_Y_MM=10;
+    CENTER_EF_SPACING_MM=7.25;
+    POWER_TO_MAIN_SPACING_MM=7.25;
+    TOP_BOTTOM_MARGIN_MM=3.25;
+  </metadata>
+
+  <defs>
+    <circle id="terminal-hole" cx="0" cy="0" r="0.55"
+            fill="#ffffff" stroke="#626a73" stroke-width="0.18"/>
+
+    <g id="rail-five">
+      <use xlink:href="#terminal-hole" x="0" y="0"/>
+      <use xlink:href="#terminal-hole" x="2.5" y="0"/>
+      <use xlink:href="#terminal-hole" x="5" y="0"/>
+      <use xlink:href="#terminal-hole" x="7.5" y="0"/>
+      <use xlink:href="#terminal-hole" x="10" y="0"/>
+    </g>
+
+    <g id="power-row">
+      <use xlink:href="#rail-five" x="0" y="0"/>
+      <use xlink:href="#rail-five" x="15.125" y="0"/>
+      <use xlink:href="#rail-five" x="30.25" y="0"/>
+      <use xlink:href="#rail-five" x="45.375" y="0"/>
+      <use xlink:href="#rail-five" x="60.5" y="0"/>
+    </g>
+
+    <!-- One complete A–J terminal column. Kept as ordinary vector instances
+         rather than an SVG pattern for reliable import into design software. -->
+    <g id="terminal-column">
+      <use xlink:href="#terminal-hole" x="0" y="0"/>
+      <use xlink:href="#terminal-hole" x="0" y="2.5"/>
+      <use xlink:href="#terminal-hole" x="0" y="5"/>
+      <use xlink:href="#terminal-hole" x="0" y="7.5"/>
+      <use xlink:href="#terminal-hole" x="0" y="10"/>
+      <use xlink:href="#terminal-hole" x="0" y="17.25"/>
+      <use xlink:href="#terminal-hole" x="0" y="19.75"/>
+      <use xlink:href="#terminal-hole" x="0" y="22.25"/>
+      <use xlink:href="#terminal-hole" x="0" y="24.75"/>
+      <use xlink:href="#terminal-hole" x="0" y="27.25"/>
+    </g>
+  </defs>
+
+  <!-- Measured 81.5 x 53.25 mm body. -->
+  <rect x="0.25" y="0.25" width="81" height="52.75" rx="1.4"
+        fill="#f6f7f8" stroke="#3f464d" stroke-width="0.5"/>
+
+  <!-- Power-rail guide lines. -->
+  <line x1="2.5" y1="1.55" x2="79" y2="1.55" stroke="#3679b8" stroke-width="0.42"/>
+  <line x1="2.5" y1="8.0" x2="79" y2="8.0" stroke="#d94b55" stroke-width="0.42"/>
+  <line x1="2.5" y1="45.25" x2="79" y2="45.25" stroke="#3679b8" stroke-width="0.42"/>
+  <line x1="2.5" y1="51.7" x2="79" y2="51.7" stroke="#d94b55" stroke-width="0.42"/>
+
+  <!-- 4 × 25 power-rail terminals. -->
+  <g id="power-rails">
+    <use xlink:href="#power-row" x="5.5" y="3.25"/>
+    <use xlink:href="#power-row" x="5.5" y="5.75"/>
+    <use xlink:href="#power-row" x="5.5" y="47.5"/>
+    <use xlink:href="#power-row" x="5.5" y="50"/>
+  </g>
+
+  <!-- 30 × 5 terminals on each side of the center channel. -->
+  <g id="terminal-strips">
+    <use xlink:href="#terminal-column" x="4.625000" y="13"/>
+    <use xlink:href="#terminal-column" x="7.116379" y="13"/>
+    <use xlink:href="#terminal-column" x="9.607759" y="13"/>
+    <use xlink:href="#terminal-column" x="12.099138" y="13"/>
+    <use xlink:href="#terminal-column" x="14.590517" y="13"/>
+    <use xlink:href="#terminal-column" x="17.081897" y="13"/>
+    <use xlink:href="#terminal-column" x="19.573276" y="13"/>
+    <use xlink:href="#terminal-column" x="22.064655" y="13"/>
+    <use xlink:href="#terminal-column" x="24.556034" y="13"/>
+    <use xlink:href="#terminal-column" x="27.047414" y="13"/>
+    <use xlink:href="#terminal-column" x="29.538793" y="13"/>
+    <use xlink:href="#terminal-column" x="32.030172" y="13"/>
+    <use xlink:href="#terminal-column" x="34.521552" y="13"/>
+    <use xlink:href="#terminal-column" x="37.012931" y="13"/>
+    <use xlink:href="#terminal-column" x="39.504310" y="13"/>
+    <use xlink:href="#terminal-column" x="41.995690" y="13"/>
+    <use xlink:href="#terminal-column" x="44.487069" y="13"/>
+    <use xlink:href="#terminal-column" x="46.978448" y="13"/>
+    <use xlink:href="#terminal-column" x="49.469828" y="13"/>
+    <use xlink:href="#terminal-column" x="51.961207" y="13"/>
+    <use xlink:href="#terminal-column" x="54.452586" y="13"/>
+    <use xlink:href="#terminal-column" x="56.943966" y="13"/>
+    <use xlink:href="#terminal-column" x="59.435345" y="13"/>
+    <use xlink:href="#terminal-column" x="61.926724" y="13"/>
+    <use xlink:href="#terminal-column" x="64.418103" y="13"/>
+    <use xlink:href="#terminal-column" x="66.909483" y="13"/>
+    <use xlink:href="#terminal-column" x="69.400862" y="13"/>
+    <use xlink:href="#terminal-column" x="71.892241" y="13"/>
+    <use xlink:href="#terminal-column" x="74.383621" y="13"/>
+    <use xlink:href="#terminal-column" x="76.875000" y="13"/>
+  </g>
+
+  <!-- Center IC channel. -->
+  <rect x="3.1" y="25.525" width="75.3" height="2.2" rx="0.35"
+        fill="#e6e9ec" stroke="#b9c0c7" stroke-width="0.16"/>
+</svg>

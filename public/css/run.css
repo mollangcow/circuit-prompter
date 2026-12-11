@@ -1,0 +1,266 @@
+/* 동작 코드 실행 and the monitoring panel: reading graphs (also used by the
+   diagnosis cards), the range tuning of a light sensor or knob, the run
+   button and the upload bar inside a dock button. */
+
+/* ---- Graphs ---- */
+.cp22-graph {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cp22-graph line {
+  stroke: var(--blue-300, #CBDDFE);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 2 3;
+}
+.cp22-graph-line {
+  fill: none;
+  stroke: var(--primary, #457DED);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+/* RGB: one lane per colour. */
+.cp22-graph .cp22-graph-lane {
+  fill: none;
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+/* Right of the graph: the labels of its ends, each at its dashed line's
+   height, and the value chip over them. The chip keeps one width for every
+   value and is moved by the same tween as the line's end. */
+.cp22-graph-rail {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 46px;
+  margin-left: 6px;
+}
+.cp22-graph-rail i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  font-style: normal;
+  color: var(--gry-700, #66738B);
+  font: 10.5px/12px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* RGB lanes: a lane's label fills with its colour while it is on. */
+.cp22-graph-rail.cp22-lane-rail { width: 60px; }
+.cp22-lane-rail i {
+  width: 58px;
+  margin: 0 auto;
+  border-radius: 999px;
+  line-height: 18px;
+  transition: background-color .15s, color .15s;
+}
+.cp22-lane-rail i.is-on {
+  background: var(--lane);
+  color: #fff;
+}
+.cp22-test-reading {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 46px;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  text-align: center;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--primary, #457DED);
+  color: #fff;
+  font: 12px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cp22-test-reading:empty { display: none; }
+
+/* ---- Range tuning: the sensor's range as two dashed lines over its graph ---- */
+.cp22-tune {
+  position: absolute;
+  pointer-events: none;
+}
+.cp22-tune-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1.5px dashed #D97706;
+}
+/* Each line's handle: a stacked up-and-down mark before its value. */
+.cp22-tune-handle {
+  pointer-events: auto;
+  position: absolute;
+  left: 4px;
+  top: 0;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  user-select: none;
+  border-radius: 999px;
+  background: #D97706;
+  color: #fff;
+  font: 11px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.cp22-tune[data-drag] .cp22-tune-handle { cursor: grabbing; }
+.cp22-tune-handle::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 11px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 11'%3E%3Cpath d='M3.5 0 7 4.2H0zM0 6.8h7L3.5 11z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 11'%3E%3Cpath d='M3.5 0 7 4.2H0zM0 6.8h7L3.5 11z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.cp22-tune-handle:focus-visible {
+  outline: 2px solid #1C2433;
+  outline-offset: 2px;
+}
+
+/* The tuning hint: a line at the graph's top right, and a pointer dragging a
+   faint copy of the top line up and down beside its handle. */
+.cp22-tune-hint {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  max-width: min(320px, calc(100% - 120px));
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #1C2433;
+  color: #fff;
+  font-size: 12.5px;
+  line-height: 18px;
+  word-break: keep-all;
+  pointer-events: none;
+  animation: cp22-tune-hint-in .3s ease-out both;
+}
+.cp22-tune-hint p { margin: 0; }
+.cp22-tune-hint-move {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+  animation: cp22-tune-drag 2.4s ease-in-out infinite;
+}
+.cp22-tune-hint-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  border-top: 1.5px dashed #D97706;
+  opacity: .45;
+}
+.cp22-tune-hint-move svg {
+  position: absolute;
+  left: 96px;
+  top: -4px;
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25));
+}
+@keyframes cp22-tune-drag {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-14px); }
+  70% { transform: translateY(14px); }
+}
+@keyframes cp22-tune-hint-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Run button (.cp22-dock-run) ---- */
+/* A capsule of its own, the long length. */
+.cp22-dock-page > .btn.cp22-dock-run {
+  --button-radius: 999px;
+  --button-corner-shape: round;
+}
+.cp22-dock .cp22-dock-run {
+  flex: none;
+  width: 228px;
+  min-width: 228px;
+  white-space: nowrap;
+  --button-font: 17px;
+}
+/* 동작 업데이트: the border glows yellow twice. A ring of its own, since
+   the shared button look holds box-shadow and outline. */
+.cp22-dock-run.is-attention {
+  position: relative;
+  overflow: visible;
+}
+.cp22-dock-run.is-attention::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 3px solid #FACC15;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  animation: cp22-attention 1s ease-in-out 2;
+}
+@keyframes cp22-attention {
+  0%, 100% { opacity: 0; }
+  50% { opacity: .8; }
+}
+
+/* ---- Upload bar inside a dock button (run, or the diagnosis sketch) ---- */
+/* White on the button's blue; fills, then the button turns into its next label. */
+.cp22-run-bar {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .32);
+  overflow: hidden;
+}
+.cp22-run-bar > .cp22-run-fill {
+  display: block;
+  height: 100%;
+  width: 90%;
+  border-radius: 3px;
+  background: #fff;
+  animation: cp22-upload-fill 24s cubic-bezier(.12, .7, .25, 1) both;
+  transition: width .22s ease-out;
+}
+.cp22-run-bar > .cp22-run-fill.is-full {
+  width: 100%;
+  animation: none;
+}
+/* Shared with the upload popup's bar (diagnosis.css). */
+@keyframes cp22-upload-fill {
+  from { width: 4%; }
+  to { width: 90%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp22-test-reading { transition: none; }
+  .cp22-tune-hint,
+  .cp22-tune-hint-move,
+  .cp22-run-bar > .cp22-run-fill { animation: none; }
+  .cp22-dock-run.is-attention::after {
+    animation: none;
+    opacity: .8;
+  }
+}

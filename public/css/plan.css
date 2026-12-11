@@ -1,0 +1,1079 @@
+/* Planning in the chat: the start screen and the no-project home, the choice
+   cards, answer summaries, the inline review and plan cards, the edit panel
+   over the input, detail recovery, the planning status and the working
+   spinner. Bubble, input and empty-state layout are in chat.css; buttons take
+   their size and colours from the button contract in base.css. */
+
+/* ---- Start screen ---------------------------------------------------------
+   While the chat is empty (cp2-chat-only, chat.css centres the input a little
+   below the middle) the logo sits just above the input and faint example
+   bubbles of what to say gather above it. They are decoration, not buttons. */
+.cp22-logo {
+  display: none;
+}
+
+.workspace-section.cp2-chat-only #chat-history.has-empty-state #chat-mode-guide .cp22-logo {
+  position: absolute;
+  left: 50%;
+  top: calc(54% - 92px);
+  display: block;
+  width: min(340px, calc(100% - 48px));
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.cp22-logo .cp22-logo-a {
+  fill: var(--gry-900);
+}
+
+.cp22-logo .cp22-logo-b {
+  fill: var(--ds-color-primary);
+}
+
+.cp22-logo path.cp22-logo-b[fill="none"] {
+  fill: none;
+  stroke: var(--ds-color-primary);
+}
+
+.cp22-logo .cp22-logo-ring {
+  stroke: var(--ds-color-primary);
+}
+
+.chat-empty-state .cp22-start-examples {
+  display: none;
+}
+
+.workspace-section.cp2-chat-only #chat-history.has-empty-state .cp22-start-examples {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A speech bubble with its tail at the bottom; --y and --dx (inline, from
+   start-examples.mjs) place it above the middle, left or right of centre. */
+.cp22-start-bubble {
+  position: absolute;
+  top: var(--y);
+  max-width: min(380px, 46%);
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: #F3F5F9;
+  color: #8A94A8;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  word-break: keep-all;
+  opacity: 0.85;
+}
+
+.cp22-start-bubble::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  bottom: -7px;
+  width: 16px;
+  height: 10px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 15% 100%);
+}
+
+.cp22-start-bubble.is-left {
+  right: calc(50% + var(--dx, 6px));
+}
+
+.cp22-start-bubble.is-right {
+  left: calc(50% + var(--dx, 6px));
+}
+
+.cp22-start-bubble.is-left::after {
+  left: auto;
+  right: 18px;
+  clip-path: polygon(0 0, 100% 0, 85% 100%);
+}
+
+@media (max-width: 700px) {
+  .cp22-start-bubble {
+    max-width: 44%;
+  }
+
+  .cp22-start-bubble:nth-child(n+3) {
+    display: none;
+  }
+}
+
+/* ---- No project open --------------------------------------------------------
+   Only the logo, centred in the workspace; the heading keeps its height but
+   hides the settings button and the project chip. */
+.cp22-home {
+  display: none;
+}
+
+.workspace-section.cp22-no-project:not(.is-project-create-mode) > .workspace-body {
+  display: none;
+}
+
+.workspace-section.cp22-no-project:not(.is-project-create-mode) > .cp22-home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cp22-home .cp22-logo {
+  display: block;
+  width: min(380px, calc(100% - 48px));
+  height: auto;
+}
+
+.workspace-section.cp22-no-project:not(.is-project-create-mode) :is(.viewfinder-heading-actions, #current-project-chip) {
+  visibility: hidden;
+}
+
+/* ---- Chat column width ------------------------------------------------------
+   The input and the choice card share one width: the whole column, or the
+   narrower start-screen width chat.css sets for cp2-chat-only. */
+.cp2-workspace {
+  --cp22-chat-width: 100%;
+}
+
+/* ---- Choice cards -----------------------------------------------------------
+   The card rises from the bottom of the chat over the history. Inner corners
+   follow the card: 30px radius less 14px padding gives 16px; stacked options
+   join with 6px corners. */
+#cp2-part-choices {
+  position: absolute;
+  z-index: 20;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: var(--cp22-chat-width);
+  max-width: none;
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 6px 24px #30364b18;
+  transform-origin: center bottom;
+}
+
+#cp2-part-choices[hidden] {
+  display: none;
+}
+
+@supports (corner-shape: squircle) {
+  #cp2-part-choices {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+/* While the card is open it may rise over the column's edge, and the history
+   behind an expanded card dims. */
+.cp2-workspace .console-section.chat-section:has(#cp2-part-choices:not([hidden])) {
+  z-index: 21;
+  overflow: visible;
+}
+
+.cp2-workspace .chat-history-frame:has(#cp2-part-choices:not([hidden]) .cp2-question-form:not([hidden])) #chat-history {
+  opacity: 0.3;
+}
+
+/* Header: the question and its one-line subtitle, the collapse button beside
+   them, so a collapsed card still says what it asks. */
+.cp2-choice-header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cp2-choice-header:has(+ [hidden]) {
+  margin-bottom: 0;
+}
+
+.cp2-choice-heading {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0 0 6px;
+}
+
+.cp2-choice-title {
+  margin: 0;
+  color: #263248;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.cp2-question-sub {
+  clear: both;
+  margin: 0 0 12px;
+  padding-left: 6px;
+  color: #66738B;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.cp2-choice-heading .cp2-question-sub {
+  margin: 2px 0 0;
+  padding-left: 0;
+}
+
+/* The collapse button is a small round button of the contract (base.css). */
+.cp2-choice-toggle {
+  display: flex;
+}
+
+.cp2-question-form {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.cp2-question-form[hidden] {
+  display: none;
+}
+
+/* The fieldset only groups the radios for assistive tech and takes no box,
+   so the list is the form's own flex item (a fieldset does not shrink or clip
+   in Chrome). */
+.cp2-question-form fieldset {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The title above and the buttons below stay put; only the list scrolls. */
+.cp2-choice-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 16px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.cp2-question-options {
+  clear: both;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* One option: title and sentence on the left, a drawing on the far right. */
+.cp2-answer-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 12px 12px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: #f5f6fa;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.cp2-question-options > .cp2-answer-option {
+  border-radius: 6px;
+}
+
+.cp2-question-options > .cp2-answer-option:first-child {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+.cp2-question-options > .cp2-answer-option:last-child {
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+
+@supports (corner-shape: squircle) {
+  .cp2-answer-option,
+  .cp2-option-art {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+.cp2-answer-option:hover {
+  background: var(--ds-fill-subtle-hover);
+}
+
+.cp2-answer-option:has(input:checked) {
+  background: var(--primary);
+  box-shadow: none;
+  color: #fff;
+}
+
+.cp2-answer-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.cp2-answer-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The native radio stays for the keyboard and assistive tech; the heading
+   draws the visible one. */
+.cp2-answer-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  box-shadow: none;
+  outline: none;
+  pointer-events: none;
+}
+
+.cp2-option-copy {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.cp2-option-copy.has-art {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.cp2-option-text {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+.cp2-option-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+}
+
+.cp2-answer-option .cp2-option-heading::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--gry-500);
+  border-radius: 50%;
+  background: #fff;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.cp2-answer-option:has(input:checked) .cp2-option-heading::before {
+  border-color: #fff;
+  background: radial-gradient(circle, var(--ds-color-primary) 0 4px, #fff 4.5px);
+}
+
+.cp2-answer-option:has(input:disabled) .cp2-option-heading::before {
+  opacity: 0.6;
+}
+
+.cp2-option-copy strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* The sentence under the title, indented to the title past the radio. */
+.cp2-option-copy small {
+  margin-top: 5px;
+  overflow: hidden;
+  color: #66738B;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cp2-answer-option .cp2-option-text > small {
+  display: block;
+  padding-left: 29px;
+}
+
+.cp2-option-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 76px;
+  margin-left: auto;
+  border-radius: 8px;
+  background: #e8ecf2;
+}
+
+.cp2-option-copy .cp2-option-art svg {
+  display: block;
+  width: 96px;
+  height: 70px;
+  margin: 0;
+}
+
+.cp2-answer-option:has(input:checked) .cp2-option-copy strong {
+  color: #fff;
+}
+
+.cp2-answer-option:has(input:checked) .cp2-option-copy small {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.cp2-answer-option:has(input:checked) .cp2-option-art {
+  background: #f1f4f8;
+}
+
+/* The recommended tag sits in the option's top right corner. */
+.cp2-recommendation-chip {
+  position: absolute;
+  top: 13px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #FFF3C4;
+  color: #875814;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cp2-answer-option.is-recommended .cp2-option-heading {
+  padding-right: 44px;
+}
+
+.cp2-answer-option.is-recommended .cp2-option-copy.has-art {
+  padding-top: 22px;
+}
+
+/* What each part does in a behaviour option: drawing, name, action. */
+.cp2-option-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.cp2-role {
+  display: grid;
+  grid-template-columns: 28px auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  color: var(--gry-900);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cp2-role-art {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.cp2-option-copy .cp2-role-art svg {
+  display: block;
+  width: 24px;
+  height: 18px;
+  margin: 0;
+}
+
+.cp2-role b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cp2-role-action {
+  min-width: 0;
+  color: #4A5568;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.cp2-answer-option:has(input:checked) .cp2-role {
+  color: #fff;
+}
+
+.cp2-answer-option:has(input:checked) .cp2-role-action {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* The free-text option and its writing box. */
+.cp2-other-option {
+  clear: both;
+  margin-top: 12px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.cp2-other-option .cp2-option-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.cp2-other-composer {
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 12px 16px 9px;
+  border: 1px solid #dfe2ee;
+  border-radius: 12px;
+  background: #f8f9fc;
+  cursor: text;
+}
+
+.cp2-other-composer[hidden] {
+  display: none;
+}
+
+.cp2-other-answer {
+  position: relative;
+  min-height: 26px;
+  max-height: 140px;
+  overflow-y: auto;
+  outline: none;
+  color: #354055;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cp2-other-answer[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0;
+  color: #8792a7;
+  pointer-events: none;
+}
+
+.cp2-other-count {
+  display: block;
+  margin-top: 5px;
+  color: #8792a7;
+  font-size: 10px;
+  text-align: right;
+}
+
+.cp2-other-count.is-over-limit {
+  color: #be4255;
+}
+
+/* Footer: cancel on the left, previous and next on the right. The buttons
+   are the contract's large size; the symbol-only ones are 48px wide. */
+.cp2-question-footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+
+.cp2-question-footer .cp2-choice-cancel {
+  margin-right: auto;
+}
+
+.cp2-question-footer :is(.cp2-nav-prev, .cp2-choice-cancel) {
+  width: 48px;
+  min-width: 48px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.cp2-question-footer .cp2-nav-next {
+  min-width: 96px;
+  display: inline-grid;
+  place-items: center;
+}
+
+@media (max-width: 560px) {
+  #cp2-part-choices {
+    padding: 10px;
+    border-radius: 26px;
+  }
+
+  .cp2-choice-list {
+    padding: 12px 0;
+  }
+}
+
+/* The way back to the cards after they were closed. */
+#cp2-resume-choices {
+  display: block;
+  margin-top: 12px;
+}
+
+/* ---- Answer summaries -------------------------------------------------------
+   The answers, sent as my message: one light blue row per question, the
+   question over the answer and the answer's drawing on the right. The bubble
+   itself is only a frame. */
+#chat-history .chat-message.user.is-choice-answers .message-content {
+  box-sizing: border-box;
+  width: 280px;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cp2-answer-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.cp2-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--blue-200);
+  color: var(--gry-900);
+}
+
+.cp2-answer-row:first-child {
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+}
+
+.cp2-answer-row:last-child {
+  border-bottom-left-radius: 28px;
+  border-bottom-right-radius: 28px;
+}
+
+.cp2-answer-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+
+.cp2-answer-text small {
+  font-size: 13px;
+  opacity: 0.68;
+}
+
+.cp2-answer-text strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* The "other" marker before a written answer. */
+.cp2-answer-text strong em {
+  margin-right: 2px;
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.68;
+}
+
+.cp2-answer-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cp2-answer-art svg {
+  display: block;
+  width: 40px;
+  height: 29px;
+}
+
+@supports (corner-shape: squircle) {
+  .cp2-answer-row,
+  .cp2-answer-art {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+/* ---- Inline review and plan cards ---------------------------------------------
+   The plan to confirm (#cp2-inline-review) and the kept plans (.cp2-plan-card)
+   inside the AI's bubble. The bubble's own heading margins, text colours and
+   line heights (chat.css) still apply; the #chat-history prefix below lifts
+   only what the card changes over them. */
+#chat-history .chat-message.assistant .message-content:has(:is(#cp2-inline-review, .cp2-plan-card)) {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+:is(#cp2-inline-review, .cp2-plan-card) {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #e1e4ef;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
+/* No rule above the card when it opens the bubble or is all the bubble shows. */
+:is(#cp2-inline-review, .cp2-plan-card):first-child,
+.is-review-only > :is(#cp2-inline-review, .cp2-plan-card) {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+#chat-history .message-content.is-review-only > :not(:is(#cp2-inline-review, .cp2-plan-card)) {
+  display: none;
+}
+
+#chat-history :is(#cp2-inline-review, .cp2-plan-card) .cp2-review-heading {
+  margin: 4px 0 14px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+#chat-history :is(#cp2-inline-review, .cp2-plan-card) p.cp2-review-title {
+  margin: 2px 0 0;
+  color: #66738B;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+/* Section labels (behaviour, parts). */
+:is(#cp2-inline-review, .cp2-plan-card) .cp2-review-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* What the circuit does, on a white panel. */
+:is(#cp2-inline-review, .cp2-plan-card) p.cp2-review-behavior {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+/* The part list (review-parts.mjs reviewPartChips): groups of tiles, two to
+   a row, each with its drawing, name and a count chip. */
+:is(#cp2-inline-review, .cp2-plan-card) .cp2-review-groups {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+:is(#cp2-inline-review, .cp2-plan-card) .cp2-review-group-title {
+  padding-left: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:is(#cp2-inline-review, .cp2-plan-card) .cp2-review-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Support parts carry a line of what they are for: one tile per row. */
+:is(#cp2-inline-review, .cp2-plan-card) .cp2-review-chips.is-support {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#chat-history :is(#cp2-inline-review, .cp2-plan-card) .cp2-review-chips li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 12px 6px 6px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 15px;
+}
+
+.cp2-review-chip-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--ds-fill-subtle);
+}
+
+.cp2-review-chip-art svg {
+  display: block;
+  width: 40px;
+  height: 29px;
+}
+
+.cp2-review-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp2-review-chip-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cp2-review-chip-use {
+  color: #66738B;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.cp2-review-chips li b.cp2-review-qty {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: var(--ds-fill-subtle);
+  color: #354055;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@supports (corner-shape: squircle) {
+  :is(#cp2-inline-review, .cp2-plan-card) p.cp2-review-behavior,
+  .cp2-review-chips li,
+  .cp2-review-chip-art {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+:is(#cp2-inline-review, .cp2-plan-card) .cp2-review-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---- Edit panel ---------------------------------------------------------------
+   A gray tab behind the top of the chat input while a change (data-mode edit)
+   or a step question (data-mode step) is being written: the input moves down
+   40px (margin-top, eased in chat.css) and the panel shows through above it.
+   --cp2-edit-panel-right keeps it clear of the send button. */
+.cp2-workspace .chat-input-container.has-cp2-edit-panel {
+  margin-top: 40px;
+}
+
+.cp2-workspace .chat-input-container:has(> .cp2-edit-panel) :is(#chat-input, #btn-send) {
+  position: relative;
+  z-index: 1;
+}
+
+.cp2-edit-panel {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: var(--cp2-edit-panel-right, 0px);
+  top: -40px;
+  box-sizing: border-box;
+  height: 68px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px 0 26px;
+  border-radius: 28px 28px 0 0;
+  background: var(--ds-fill-subtle);
+  color: #344158;
+}
+
+@supports (corner-shape: squircle) {
+  .cp2-edit-panel {
+    corner-shape: var(--ds-pill-shape);
+  }
+}
+
+.cp2-edit-panel-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.cp2-edit-panel-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: transparent;
+  color: #344158;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.cp2-edit-panel-close:hover {
+  background: var(--ds-fill-subtle-hover);
+}
+
+.cp2-edit-panel-close:active {
+  background: var(--ds-fill-subtle-pressed);
+}
+
+.cp2-edit-panel-close:focus-visible {
+  outline: 2px solid #1C2433;
+  outline-offset: 1px;
+}
+
+.cp2-edit-panel-close:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- Detail recovery ----------------------------------------------------------
+   When preparing the choice cards stopped, a red-outlined note in the history
+   offers to go on from the answers so far. */
+.cp2-detail-recovery {
+  margin: 16px 0;
+  padding: 18px 22px;
+  border: 1px solid #e57986;
+  border-radius: 24px;
+  background: #fff1f2;
+  color: #303743;
+}
+
+.cp2-detail-recovery p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+/* ---- Planning status ----------------------------------------------------------
+   While the layout is calculated: a title, a detail line and a primary bar
+   sliding along a light track. */
+.cp2-planning-status {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: #F1F3F7;
+  color: #1C2433;
+}
+
+.cp2-planning-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.cp2-planning-detail {
+  display: block;
+  margin-top: 4px;
+  color: #66738B;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cp2-planning-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #DCE3EF;
+}
+
+.cp2-planning-bar > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 36%;
+  border-radius: 2px;
+  background: var(--ds-color-primary);
+  animation: cp2-planning-slide 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes cp2-planning-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp2-planning-bar > i {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+}
+
+/* ---- Working spinner ----------------------------------------------------------
+   A streaming reply that waits on a change (the circuit and code being fixed
+   to match the board) turns its typing caret into a small spinning ring. */
+#chat-history .chat-message.cp22-working .message-content::after {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: cp22-pin-spin 0.8s linear infinite;
+}
+
+@keyframes cp22-pin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

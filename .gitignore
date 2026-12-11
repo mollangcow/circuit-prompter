@@ -1,0 +1,7 @@
+# arduino-cli downloaded by scripts/setup.sh
+/bin/
+__pycache__/
+*.pyc
+.DS_Store
+# Notes used while rewriting the study app; not part of the release
+/docs/rewrite/

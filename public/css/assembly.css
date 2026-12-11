@@ -1,0 +1,1003 @@
+/* Assembly guide (조립): the step board over the step panel, the step board's
+   decorations, the dock's step buttons, the camera card that grows from the
+   dock into the 프로그래밍 camera, the breadboard intro popup and the
+   "연결 확인 필요" popup. */
+
+/* ---- Stage surface while assembling ---- */
+/* The guide view replaces the design board and its actions; no outer panel. */
+#cp2-guide-surface.is-assembling > :is(#cp2-guide-body, #cp2-actions) { display: none; }
+#cp2-guide-surface.is-assembling {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+/* ---- Guide view: board panel on top, step panel under it ---- */
+#cp22-assembly-view {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 0;
+  container-type: size;
+}
+#cp22-assembly-view[hidden] { display: none; }
+
+/* The board panel sits exactly where the 프로그래밍 camera does: the surface
+   keeps a 1px border, so the panel reaches 1px out over it. It is as tall as
+   leaves 270px for the step panel, never under 55% of the height. */
+#cp22-assembly-view .cp22-top {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  margin: -1px 0 0 -1px;
+  width: calc(100cqw + 2px);
+  height: max(calc(100cqh + 2px - 270px), 55cqh);
+  aspect-ratio: auto;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 12px;
+  border-radius: 28px;
+  background: var(--gry-100, #F3F5F9);
+  overflow: hidden;
+}
+/* The camera card grows past the board panel to the camera's own size. */
+#cp22-assembly-view.is-carding .cp22-top { overflow: visible; }
+
+#cp22-assembly-view .cp22-board-pane {
+  position: relative;
+  flex: none;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 18px;
+  background: transparent;
+}
+
+/* The circuit keeps clear of the panel's edges in proportion to its width,
+   never less than the controls on the edges need (108px at the bottom for
+   the dock). */
+#cp22-assembly-view .cp22-board {
+  position: absolute;
+  inset: 16px max(16px, calc((100% - (100cqw - 32px) * .76) / 2)) 108px;
+  min-height: 0;
+  overflow: hidden;
+}
+.cp22-board > div { position: absolute; inset: 0; }
+.cp22-board svg { display: block; width: 100%; height: 100%; }
+/* USB 연결: the cable runs past the drawing to the panel's edge (the panel clips it). */
+#cp22-assembly-view .cp22-board.has-usb-cable { overflow: visible; }
+
+/* Step change: the new drawing fades in over the old one. */
+.cp22-board > .cp22-board-entering { animation: cp22-board-in .3s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes cp22-board-in { from { opacity: 0; } }
+/* Going back: a copy of the old drawing over the new one shows only the items lifting off. */
+.cp22-board > .cp22-lift-layer { pointer-events: none; }
+.cp22-lift-layer * { visibility: hidden; }
+.cp22-lift-layer .is-lifting,
+.cp22-lift-layer .is-lifting * { visibility: visible; }
+
+/* Help: opens the breadboard intro again. A plain button, so it takes the
+   shared button look; only its place and width are its own. */
+.cp22-bb-help {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+}
+
+@supports (corner-shape: squircle) {
+  :is(.cp22-top, .cp22-board-pane, .cp22-guide-pane, .cp22-cam-cover) { corner-shape: superellipse(1.3); }
+}
+
+/* ---- Step board decorations ---- */
+/* Rows to plug into now: light blue with a dashed blue outline; a + rail in red. */
+#cp22-assembly-view .cp22-strip.is-target,
+#cp22-assembly-view .cp22-rail.is-target {
+  fill: var(--blue-200, #E4EDFF);
+  stroke: var(--blue-600, #6397FD);
+  stroke-width: .28;
+  stroke-dasharray: .9 .55;
+  stroke-linecap: round;
+}
+#cp22-assembly-view .cp22-rail.cp22-rail-plus.is-target {
+  fill: #FDE3E3;
+  stroke: #E5484D;
+}
+
+/* Row numbers at the strip's outer end, shown only for the item in focus. */
+#cp22-assembly-view .cp22-row-num {
+  font: 2.1px/1 Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  fill: #2456C8;
+  stroke: #fff;
+  stroke-width: .45;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#cp22-assembly-view .cp22-board-pane svg .cp22-row-num {
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+#cp22-assembly-view .cp22-board-pane svg .cp22-row-num.is-focus { opacity: 1; }
+
+/* Strips and rails without hole dots, here and in the x-ray, so the two
+   drawings match when one hands over to the other. */
+:is(#cp22-assembly-view, .cp22-xray) :is(.cp2-main-hole, .cp2-power-hole) { display: none; }
+
+/* Part outlines: a white edge by default; parts placed next to the current one dashed. */
+:is(#cp22-assembly-view, .cp22-xray) :where([data-part] > rect:not([stroke="#1d2433"]), [data-part] > .cp22-body-ext:not([stroke="#1d2433"])) {
+  stroke: #fff;
+  stroke-opacity: 1;
+  stroke-width: .6;
+}
+#cp22-assembly-view .is-ref > :is(rect, .cp22-body-ext) {
+  stroke: #1d2433;
+  stroke-opacity: 1;
+  stroke-width: .7;
+  stroke-dasharray: 1.6 1;
+}
+
+/* The side a potentiometer's knob (or a TMP36's flat face) faces. */
+#cp22-assembly-view .cp22-facing-mark { fill: var(--gry-900, #1C2433); }
+
+/* The hover code sets the cursor on the drawing's root; children inherit it. */
+#cp22-assembly-view .cp2-board-drawing * { cursor: inherit; }
+
+/* Part name tags (placeBoardLabels): earlier steps quiet, the current step dark. */
+.cp22-board-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cp22-board-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: inset 0 0 0 1px #d2d9e2;
+  font-size: 16.5px;
+  line-height: 25.5px;
+  color: #475569;
+  white-space: nowrap;
+}
+.cp22-board-label.is-now {
+  background: var(--primary, #457DED);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Callouts: a dot on the part and a thin leader out to its tag. */
+.cp22-label-leaders {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.cp22-label-leader {
+  stroke: var(--gry-600, #A2ACBD);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cp22-label-dot {
+  fill: #fff;
+  stroke: var(--gry-700, #66738B);
+  stroke-width: 2;
+}
+.cp22-label-leader.is-now,
+.cp22-label-dot.is-now { stroke: var(--blue-700, #457DED); }
+
+/* Hole chips at the current wires' breadboard ends: which hole or rail. */
+.cp22-hole-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 6.5px;
+  border-radius: 6.5px;
+  background: var(--gry-900, #1C2433);
+  color: #fff;
+  font-size: 13.5px;
+  line-height: 21px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hover focus: the item pointed at (or clicked) stays, the rest fades.
+   The wire tags stay up; only other groups' tags fade. */
+#cp22-assembly-view .cp22-board-pane .cp22-hole-chip,
+#cp22-assembly-view .cp22-board-pane .cp22-board-label,
+#cp22-assembly-view .cp22-board-pane svg :is([data-part], [data-wire], .cp22-wire-end, .cp2-external-pin, .cp22-strip, .cp22-rail, .cp22-facing-mark) {
+  transition: opacity .15s ease;
+}
+#cp22-assembly-view .cp22-board-pane:has(svg.has-focus) .cp22-hole-chip:not(.is-focus),
+#cp22-assembly-view .cp22-board-pane:has(svg.has-focus) :is(.cp22-board-label, .cp22-label-leaders):not(.is-focus) {
+  opacity: .15;
+}
+/* (These win over the drawing's own opacity attributes.) */
+#cp22-assembly-view .cp22-board-pane svg.has-focus :is([data-part], [data-wire], .cp22-wire-end, .cp2-external-pin, .cp22-strip.is-target, .cp22-rail.is-target, .cp22-facing-mark):not(.is-focus) {
+  opacity: .15;
+}
+
+/* A diagnosis card pointed at lights its device on the board: the device eases in, the others back. */
+#cp22-assembly-view .cp22-board-pane svg:is(.has-hot, .is-cooling) [data-group] {
+  transition: opacity .2s ease, stroke-opacity .2s ease;
+}
+#cp22-assembly-view .cp22-board-pane svg.has-hot [data-group]:not(.is-hot) { opacity: .12; }
+#cp22-assembly-view .cp22-board-pane svg.has-hot .is-hot {
+  opacity: 1;
+  stroke-opacity: 1;
+}
+
+/* ---- Step panel ---- */
+/* Left column: label, step bar, step title and parts; right column: the
+   step's messages and question chips over the full height, a line between. */
+#cp22-assembly-view .cp22-guide-pane {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0 -1px -1px;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--cp22-side, 216px) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0 40px;
+  padding: 18px 20px 18px 22px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: var(--gry-100, #F3F5F9);
+  overflow: visible;
+}
+#cp22-assembly-view .cp22-guide-pane::after {
+  content: '';
+  grid-column: 2;
+  grid-row: 1 / -1;
+  justify-self: start;
+  width: 1px;
+  margin-left: -20px;
+  background: var(--gry-300, #E2E6ED);
+}
+#cp22-assembly-view.is-phasing .cp22-guide-pane { will-change: transform; }
+
+#cp22-assembly-view .cp22-guide-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  padding: 0;
+  font-size: 19px;
+  line-height: 26px;
+  color: var(--gry-900, #1C2433);
+  white-space: nowrap;
+}
+
+/* The tool dock moves between the steps: the panel's own progress bar and
+   이전/다음 stay in the page, hidden (the buttons keep the keyboard state). */
+#cp22-assembly-view :is(.cp22-progress-bar, .cp22-guide-nav) { display: none; }
+
+/* Step bar: one segment per step. Each segment fills from its left end;
+   a jump of several steps runs segment by segment (--fill-delay per step). */
+#cp22-assembly-view .cp22-steplist {
+  grid-column: 1;
+  grid-row: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 12px;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+#cp22-assembly-view .cp22-li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#cp22-assembly-view .cp22-li.is-current { cursor: default; }
+#cp22-assembly-view .cp22-li::before,
+#cp22-assembly-view .cp22-li::after,
+#cp22-assembly-view :is(.cp22-li-body, .cp22-li-text, .cp22-li-mark) { display: none; }
+#cp22-assembly-view .cp22-li > button {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 10px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #D5DAE3;
+  overflow: hidden;
+  pointer-events: none;
+  transition: background-color .2s;
+}
+#cp22-assembly-view .cp22-li > button:disabled { opacity: .45; }
+#cp22-assembly-view .cp22-li > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #B3CCFB;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .32s cubic-bezier(.4, 0, .2, 1) var(--fill-delay, 0ms), background-color .2s var(--fill-delay, 0ms);
+}
+#cp22-assembly-view .cp22-li:is(.is-past, .is-current) > button::after { transform: scaleX(1); }
+#cp22-assembly-view .cp22-li.is-current > button::after { background: var(--primary, #457DED); }
+#cp22-assembly-view .cp22-steplist.is-still .cp22-li > button::after { transition: none; }
+/* A step holding a part or wire changed from the circuit already built is orange. */
+#cp22-assembly-view .cp22-li.is-modified > button { background: #FBDDBF; }
+#cp22-assembly-view .cp22-li.is-modified > button::after { background: #FDBA74; }
+#cp22-assembly-view .cp22-li.is-modified.is-current > button::after { background: #F97316; }
+#cp22-assembly-view .cp22-li.is-modified:not(.is-current):not(.is-past):hover > button { background: #F9CDA2; }
+#cp22-assembly-view .cp22-li.is-modified.is-past:hover > button::after { background: #FCA85A; }
+#cp22-assembly-view .cp22-li:not(.is-current):not(.is-past):hover > button { background: #C3CAD5; }
+#cp22-assembly-view .cp22-li.is-past:hover > button::after { background: #9DBDF9; }
+
+/* The step card's old halves are laid over their place while they slide out (cardTurn). */
+#cp22-assembly-view .cp22-card-ghost { z-index: 1; }
+
+#cp22-assembly-view .cp22-step-side {
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+}
+#cp22-assembly-view .cp22-step-talk {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: flex-start;
+  gap: 12px;
+  overflow: auto;
+}
+
+.cp22-step-title {
+  display: flex;
+  flex-direction: column;
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--gry-900, #1C2433);
+}
+.cp22-step-no {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--primary, #457DED);
+}
+.cp22-step-mod {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: #FFEDD5;
+  color: #C2410C;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 20px;
+}
+
+/* The step's parts: white rows with picture, name and count. */
+.cp22-step-parts {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.cp22-step-parts:empty { display: none; }
+.cp22-step-parts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 14px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--gry-900, #1C2433);
+}
+.cp22-step-part-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 36px;
+}
+.cp22-step-part-art svg {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+}
+.cp22-step-parts b {
+  min-width: 0;
+  word-break: keep-all;
+}
+.cp22-step-parts i {
+  flex: none;
+  font-style: normal;
+  color: var(--gry-700, #66738B);
+}
+
+/* ---- Step messages and question chips ---- */
+/* The AI's messages for the step, as chat bubbles at the chat's size; they
+   rise in one after another when they change. */
+.cp22-tips {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.cp22-tips.is-empty { display: none; }
+.cp22-say {
+  margin: 0;
+  max-width: 100%;
+  padding: .8rem 1.2rem;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--gry-900, #1C2433);
+  font-size: 17px;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  animation: cp22-say-in .32s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes cp22-say-in { from { opacity: 0; transform: translateY(8px); } }
+.cp22-say.is-typing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  box-sizing: content-box;
+}
+.cp22-say.is-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gry-500, #98A2B3);
+  animation: cp22-say-dot 1.1s ease-in-out infinite;
+}
+.cp22-say.is-typing i:nth-child(2) { animation-delay: .15s; }
+.cp22-say.is-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes cp22-say-dot {
+  0%, 60%, 100% { opacity: .35; transform: none; }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* Suggested questions in blue, 직접 질문 in gray with a pen; they come up
+   after the last message has risen in. */
+.cp22-asks {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cp22-asks[hidden] { display: none; }
+.cp22-asks > .cp22-ask-chip {
+  animation: cp22-say-in .32s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--n, 1) * 90ms + 230ms);
+}
+#cp22-assembly-view .cp22-ask-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #DCE8FD;
+  color: var(--blue-800, #3668CF);
+  font: inherit;
+  font-size: 14.5px;
+  min-height: 0;
+  height: 32px;
+  line-height: 32px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+#cp22-assembly-view .cp22-ask-chip:hover { background: #CDDDFC; }
+#cp22-assembly-view .cp22-ask-chip.is-own {
+  background: var(--gry-300, #E2E6ED);
+  color: var(--gry-900, #1C2433);
+}
+#cp22-assembly-view .cp22-ask-chip.is-own:hover { background: #D5DAE3; }
+#cp22-assembly-view .cp22-ask-chip:disabled {
+  opacity: .5;
+  cursor: default;
+}
+#cp22-assembly-view .cp22-ask-chip:focus-visible {
+  outline: 2px solid var(--primary, #457DED);
+  outline-offset: 2px;
+}
+.cp22-ask-chip svg { width: 15px; height: 15px; }
+
+/* ---- Wide windows: board on the left, guide in the right column ---- */
+@media (min-width: 1001px) {
+  .workspace-section.cp22-side #cp22-assembly-view {
+    grid-template-columns: minmax(0, 1fr) var(--cp22-side);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-top {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    height: auto;
+    justify-self: stretch;
+    align-self: stretch;
+    margin: -1px 0 -1px -1px;
+  }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane {
+    grid-column: 2;
+    grid-row: 1;
+    margin: -1px -1px -1px 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 12px 0;
+    padding: 20px 20px calc(var(--cp22-foot) + 12px);
+  }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane > :is(.cp22-guide-head, .cp22-steplist, .cp22-step-side, .cp22-step-talk) { grid-column: 1; }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane > .cp22-guide-head { grid-row: 1; }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane > .cp22-steplist { grid-row: 2; }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane > .cp22-step-side { grid-row: 3; }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane > .cp22-step-talk {
+    grid-row: 4;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--gry-300, #E2E6ED);
+  }
+  .workspace-section.cp22-side #cp22-assembly-view .cp22-guide-pane::after { display: none; }
+}
+
+/* ---- Dock: step page ---- */
+/* 이전 and 조립 시작 전으로 are symbol circles; 다음 is as wide as the camera
+   button that takes its place on the last step, so the dock keeps one size. */
+.cp22-dock :is(.cp22-dock-prev, .cp22-dock-return) {
+  flex: none;
+  width: 56px;
+  min-width: 56px;
+  display: inline-grid;
+  place-items: center;
+}
+.cp22-dock .cp22-dock-next {
+  flex: none;
+  width: 228px;
+  min-width: 228px;
+  display: inline-grid;
+  place-items: center;
+}
+/* The camera button: dark, white symbol and words. */
+.cp22-dock .cp22-cam-drop-btn {
+  flex: none;
+  width: 228px;
+  min-width: 228px;
+  white-space: nowrap;
+  --button-bg: var(--gry-900, #1C2433);
+  --button-hover: #2A3447;
+  --button-pressed: #11151B;
+  --button-fg: #fff;
+  --button-font: 17px;
+  --button-focus: #C2CBD7;
+}
+.cp22-dock .cp22-cam-drop-btn .cp22-symbol { flex: none; }
+
+/* While the camera card moves it stands in for the camera button, and the
+   rest of the dock sits under the card so the fading frame never washes it out. */
+.workspace-viewfinder-pane:has(#cp22-assembly-view.is-carding) .cp22-dock .cp22-cam-drop-btn { visibility: hidden; }
+.workspace-viewfinder-pane:has(#cp22-assembly-view.is-carding) .cp22-dock { z-index: 7; }
+
+/* 실행 중: while the action code runs on the board, a stroked capsule (not a
+   button) after the last button, its dot blinking like an on-air sign. */
+.cp22-dock-running {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 22px;
+  border: 1.5px solid var(--danger, #D64545);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--danger, #D64545);
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  animation: cp22-running-in .24s ease-out;
+}
+.cp22-dock-running > i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: cp22-on-air 1.4s ease-in-out infinite;
+}
+@keyframes cp22-on-air {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .2; }
+}
+@keyframes cp22-running-in { from { opacity: 0; } }
+
+/* ---- Camera card between 조립 and 프로그래밍 ---- */
+/* The dark viewfinder dropping over the board, with the circuit as an x-ray
+   (or the scan photo with its boxes once there is one). */
+.cp22-cam-cover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--gry-900, #1C2433);
+  contain: strict;
+}
+/* The x-ray keeps the panel's size and place while the card moves over it. */
+.cp22-cam-cover > .cp22-xray {
+  inset: auto;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+/* The camera's bottom gradient inside the cover (as on the camera panel). */
+.cp22-cover-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  background: linear-gradient(to top, rgba(0, 0, 0, .72), rgba(0, 0, 0, .38) 55%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+  opacity: 0;
+}
+/* The card's words look exactly like the camera button's (XL), at the same
+   place, so nothing changes size as the card takes over from the button. */
+.cp22-cover-label {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 0;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cp22-cover-label .cp22-symbol {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+/* The cover with the scan photo instead of the x-ray. */
+.cp22-xray.cp22-xray-photo {
+  position: absolute;
+  padding: 0;
+  overflow: hidden;
+  background: #0b1220;
+}
+.cp22-xray-photo > .cp22-photo-frame { position: absolute; }
+.cp22-xray-photo > .cp22-photo-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cp22-xray-photo .cp22-photo-boxes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The diagnosis panel lives under the 프로그래밍 camera; inside the guide
+   only its copy shows, sliding in the step panel's place while the camera
+   opens or closes. It reaches 1px out like the real one. */
+#cp22-assembly-view .cp22-test-pane:not(.cp22-test-ghost) { display: none; }
+#cp22-assembly-view .cp22-test-pane.is-program.cp22-test-ghost {
+  display: grid;
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  z-index: 2;
+  will-change: transform;
+}
+
+/* ---- Breadboard intro popup (3 pages) ---- */
+.modal-backdrop .modal.cp22-bi { width: min(760px, 92vw); }
+.modal-backdrop .modal.cp22-bi .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 24px 20px;
+}
+.cp22-bi-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cp22-bi-page[hidden] { display: none; }
+.cp22-bi-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--blue-600, #457DED);
+}
+.cp22-bi-step b {
+  font-size: 17px;
+  color: var(--gry-900, #1C2433);
+}
+.cp22-bi-one {
+  display: flex;
+  justify-content: center;
+}
+.cp22-bi-one figure {
+  margin: 0;
+  width: min(440px, 100%);
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--gry-100, #F3F5F9);
+}
+.cp22-bi-text {
+  margin: 0;
+  font-size: 20px;
+  line-height: 30px;
+  text-align: center;
+  word-break: keep-all;
+  color: var(--gry-900, #1C2433);
+}
+/* 이전 | page dots | 다음; 이전 keeps its place while hidden on the first page. */
+.modal-backdrop .modal.cp22-bi .modal-footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-content: stretch;
+}
+.cp22-bi .modal-footer [data-prev] { justify-self: start; }
+.cp22-bi .modal-footer [data-prev][hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+.cp22-bi .modal-footer [data-accept] {
+  grid-column: 3;
+  justify-self: end;
+}
+.cp22-bi .modal-footer .btn { min-width: 120px; }
+.cp22-bi-dots {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+}
+.cp22-bi-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gry-300, #D5DAE3);
+  transition: width .2s, background .2s;
+}
+.cp22-bi-dots i.is-on {
+  width: 22px;
+  background: var(--blue-600, #457DED);
+}
+
+/* ---- "연결 확인 필요" popup (board and port check) ---- */
+/* The header's board and port pickers are borrowed into the card, one under
+   the other, green when right and red when not. */
+.cp22-hw-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(28, 36, 51, .32);
+}
+.cp22-hw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(360px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 28px;
+  border-radius: 44px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(28, 36, 51, .18);
+}
+@supports (corner-shape: squircle) {
+  .cp22-hw-card { corner-shape: superellipse(1.3); }
+}
+.cp22-hw-card h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #1C2433;
+}
+.cp22-hw-pop .cp22-test-hw {
+  display: block;
+  min-width: 0;
+}
+.cp22-hw-pop .cp22-test-hw .viewfinder-hardware-controls {
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 6px;
+}
+.cp22-hw-pop .cp22-test-hw .hardware-control {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  display: flex;
+}
+.cp22-hw-pop .cp22-test-hw .custom-select-prefix { display: none; }
+.cp22-hw-pop .cp22-test-hw .hardware-refresh-btn { flex: none; }
+/* White pickers; the shared button look takes its colours from these variables. */
+.cp22-hw-pop .cp22-test-hw :is(.custom-select-trigger, .serial-port-trigger, .hardware-refresh-btn) {
+  --button-bg: #fff;
+  --button-hover: var(--gry-200, #EAEDF3);
+  --button-pressed: var(--gry-300, #E2E6ED);
+}
+.cp22-hw-pop .cp22-test-hw :is(.custom-select-trigger, .serial-port-trigger) {
+  --button-padding: 14px;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  min-width: 72px;
+}
+/* Both pickers as wide as the card less the refresh button (40px and 8px). */
+.cp22-hw-pop .cp22-test-hw :is(.board-select-trigger, #top-port-trigger) {
+  display: inline-flex;
+  flex: none;
+  width: calc(100% - 48px);
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* The header caps the port picker inside its own layer; lifted there. */
+@layer control-groups {
+  .cp22-hw-pop .hardware-port-control .serial-port-trigger { max-width: none !important; }
+}
+/* Green when right, red when not (also red while the header marks it). */
+.cp22-hw-pop .cp22-test-hw :is(.board-select-trigger, #top-port-trigger).is-alert,
+.cp22-hw-pop .cp22-test-hw :is(.board-select-trigger, #top-port-trigger):not(.is-ok) {
+  --button-fg: #C62828;
+  --button-bg: #FDECEC;
+  --button-hover: #FAD9D9;
+  --button-pressed: #F7C9C9;
+}
+.cp22-hw-pop .cp22-test-hw :is(.board-select-trigger, #top-port-trigger).is-ok:not(.is-alert) {
+  --button-fg: #1B7F3B;
+  --button-bg: #E6F4EA;
+  --button-hover: #D5ECDB;
+  --button-pressed: #C5E3CD;
+}
+.cp22-hw-pop .cp22-test-hw :is(.board-select-trigger, #top-port-trigger) .cp22-chevron { opacity: 1; }
+/* Their menus open downward, over the card's edge, as wide as the pickers. */
+.cp22-hw-pop .cp22-test-hw :is(.custom-select-menu, .serial-port-menu) {
+  top: calc(100% + .35rem);
+  bottom: auto;
+  left: 0;
+  right: auto;
+  width: calc(100% - 48px);
+  min-width: 0;
+  box-sizing: border-box;
+  transform-origin: top left;
+}
+.cp22-hw-pop .cp22-test-hw .custom-select-menu.hidden { transform: translateY(4px) scale(.98); }
+/* 보드, USB 포트 over their pickers, only while they sit here. */
+.cp22-hw-sub {
+  display: block;
+  margin: 0 0 -2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--gry-700, #4A5568);
+}
+.cp22-hw-sub:not(:first-child) { margin-top: 6px; }
+.cp22-hw-note {
+  margin: 0;
+  min-height: 20px;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: #C62828;
+  text-align: center;
+}
+.cp22-hw-actions {
+  display: flex;
+  gap: 8px;
+}
+.cp22-hw-actions .btn {
+  flex: none;
+  min-width: 96px;
+}
+.cp22-hw-actions [data-hw=run] { flex: 1 1 auto; }
+
+/* A popup opened from the tool dock: its card placed above the dock
+   (dock-anchor sets its left and top inline). */
+.cp22-at-dock {
+  display: block;
+  padding: 0;
+}
+.cp22-at-dock > :first-child {
+  position: fixed;
+  margin: 0;
+  right: auto;
+  bottom: auto;
+}
+.cp22-at-dock > :first-child:not(.modal) {
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+/* The steps in the 해결 방법 dialog. */
+.cp22-help-steps {
+  margin: 0;
+  padding-left: 1.3em;
+  line-height: 1.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp22-board > .cp22-board-entering,
+  .cp22-asks > .cp22-ask-chip,
+  .cp22-dock-running,
+  .cp22-dock-running > i { animation: none; }
+  #cp22-assembly-view .cp22-board-pane svg:is(.has-hot, .is-cooling) [data-group],
+  #cp22-assembly-view .cp22-board-pane svg :is([data-part], [data-wire], .cp22-wire-end, .cp2-external-pin, .cp22-strip, .cp22-rail, .cp22-facing-mark)[data-group],
+  #cp22-assembly-view .cp22-board-pane :is(.cp22-row-num, .cp22-hole-chip, .cp22-board-label) { transition: none; }
+}

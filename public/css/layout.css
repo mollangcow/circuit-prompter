@@ -1,0 +1,587 @@
+/* Layout: the page, the workspace card and its heading, the project side
+   panel, the new project screen, the base workspace columns and the
+   board/port pickers. */
+
+/* ---- Page ------------------------------------------------------------- */
+.main-container {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 0 0 var(--layout-outer-bottom-gap);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+@media (max-width: 820px) {
+  .main-container {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+.glass-panel {
+  background: var(--ds-surface-panel);
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  box-shadow: none;
+}
+
+/* ---- Workspace card ---------------------------------------------------- */
+.workspace-section {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  overflow: hidden;
+  border-radius: 0;
+  background: #ffffff;
+}
+
+.main-container > .workspace-section {
+  transition: transform 0.36s cubic-bezier(0.77, 0, 0.18, 1), opacity 0.3s cubic-bezier(0.77, 0, 0.18, 1);
+}
+
+/* While the project panel is open the workspace slides right and dims. */
+body:not(.project-panel-collapsed) .main-container > .workspace-section {
+  transform: translateX(calc(var(--project-panel-width, 245px) + 1rem));
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-container > .workspace-section {
+    transition: none;
+  }
+}
+
+.viewfinder-pane-heading {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.34rem;
+  min-height: 34px;
+  margin-bottom: 0.55rem;
+}
+
+.workspace-section.is-project-create-mode .viewfinder-pane-heading {
+  margin-bottom: 0.75rem;
+}
+
+.viewfinder-title-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-width: 0;
+}
+
+#btn-project-panel-toggle {
+  margin-left: -0.2rem;
+}
+
+.viewfinder-pane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 32px;
+  color: var(--ds-text-strong);
+  font-size: 1rem;
+  font-weight: var(--ds-weight-medium);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.current-project-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: min(34vw, 320px);
+  min-height: 28px;
+  padding: 0 0.84rem;
+  border-radius: var(--ds-radius-pill);
+  corner-shape: var(--ds-pill-shape);
+  background: #F5F6FF;
+  color: var(--ds-text-strong);
+  font-size: 0.88rem;
+  font-weight: var(--ds-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewfinder-heading-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+#btn-settings .settings-filled-icon {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Two columns: the circuit/camera pane and the chat. */
+.workspace-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(340px, 0.76fr);
+  align-items: stretch;
+  gap: 1rem;
+  overflow: hidden;
+}
+
+@media (max-width: 1180px) {
+  .workspace-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(260px, 1.1fr) minmax(260px, 0.9fr);
+  }
+}
+
+/* Switching screens (js/projects/create.js): the old screen fades out with a
+   slight blur and drop (120 ms), the new one fades in (280 ms). */
+.workspace-section.is-project-screen-transitioning {
+  pointer-events: none;
+}
+
+.workspace-section.is-project-screen-transitioning :is(.workspace-body, .project-create-workspace, .current-project-chip) {
+  will-change: opacity, transform, filter;
+}
+
+.workspace-section.is-project-screen-leaving :is(.workspace-body, .project-create-workspace, .current-project-chip):not(.hidden) {
+  opacity: 0;
+  transform: translateY(var(--ds-project-screen-transition-offset)) scale(0.992);
+  filter: blur(var(--ds-project-screen-transition-blur));
+  transition: opacity 120ms var(--ds-ease-standard), transform 120ms var(--ds-ease-standard), filter 120ms var(--ds-ease-standard);
+}
+
+.workspace-section.is-project-screen-entering :is(.workspace-body, .project-create-workspace, .current-project-chip):not(.hidden) {
+  animation: project-screen-enter 280ms var(--ds-ease-standard) both;
+}
+
+@keyframes project-screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ds-project-screen-transition-offset)) scale(0.992);
+    filter: blur(var(--ds-project-screen-transition-blur));
+  }
+  68% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-section:is(.is-project-screen-leaving, .is-project-screen-entering) :is(.workspace-body, .project-create-workspace, .current-project-chip):not(.hidden) {
+    animation: none;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---- Project side panel ------------------------------------------------- */
+/* It starts where the workspace's panels start (--cp22-panel-top, measured
+   by js/projects/panel.js) and slides in from the left. */
+.project-side-panel {
+  position: absolute;
+  z-index: 50;
+  left: 1rem;
+  top: var(--cp22-panel-top, 65px);
+  bottom: 16px;
+  width: var(--project-panel-width);
+  max-width: var(--project-panel-width);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--gry-100, #F3F5F9);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+  transition: transform 0.36s cubic-bezier(0.77, 0, 0.18, 1), opacity 0.3s cubic-bezier(0.77, 0, 0.18, 1), visibility 0s linear 0s;
+  will-change: transform, opacity;
+}
+
+@supports (corner-shape: squircle) {
+  .project-side-panel {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+body.project-panel-collapsed .project-side-panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(calc(-1 * var(--project-panel-width) - 1.4rem));
+  transition: transform 0.36s cubic-bezier(0.77, 0, 0.18, 1), opacity 0.3s cubic-bezier(0.77, 0, 0.18, 1), visibility 0s linear 0.36s;
+}
+
+@media (max-width: 820px) {
+  .project-side-panel {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+
+  body.project-panel-collapsed .project-side-panel {
+    transform: translateX(calc(-100% - 1rem));
+  }
+}
+
+.project-side-title {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  min-height: 32px;
+  padding-left: 18px;
+  color: var(--ds-text-strong);
+  font-size: 1rem;
+  font-weight: var(--ds-weight-medium);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.project-side-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0 0.2rem;
+  overflow-y: auto;
+}
+
+.project-side-create {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.project-side-create .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.project-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.58rem;
+  padding: 0.74rem 0.78rem;
+  border-radius: var(--ds-radius-md);
+  background: #ffffff;
+  cursor: pointer;
+  transition: background var(--ds-duration-base) var(--ds-ease-standard), color var(--ds-duration-base) var(--ds-ease-standard);
+}
+
+.project-item:hover {
+  background: #EBF1FE;
+}
+
+.project-item:focus-visible {
+  outline: 2px solid rgba(29, 36, 51, 0.45);
+  outline-offset: 2px;
+}
+
+.project-item.active {
+  background: var(--blue-200, #E4EDFF);
+  cursor: default;
+}
+
+.project-item.active:hover {
+  background: #D9E5FF;
+}
+
+.project-item-main {
+  min-width: 0;
+}
+
+.project-item-meta {
+  color: #94a3b8;
+  font-size: var(--ds-font-size-sm);
+  line-height: 1.25;
+}
+
+.project-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.project-context-menu {
+  position: fixed;
+  z-index: 6000;
+  display: flex;
+  flex-direction: column;
+  min-width: 148px;
+  gap: 0.16rem;
+  padding: 0.38rem;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-panel);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+  animation: project-context-menu-in var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+@keyframes project-context-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.project-context-menu-item {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.48rem;
+  padding: 0 0.72rem;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-text-strong);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-line-tight);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--ds-duration-base) var(--ds-ease-standard), color var(--ds-duration-base) var(--ds-ease-standard);
+}
+
+.project-context-menu-item:hover,
+.project-context-menu-item:focus-visible {
+  background: var(--ds-surface-hover);
+  outline: none;
+}
+
+.project-context-menu-item.danger {
+  color: var(--ds-color-danger);
+}
+
+.project-context-menu-item.danger:hover,
+.project-context-menu-item.danger:focus-visible {
+  background: var(--ds-color-danger-soft);
+  color: var(--ds-color-danger-hover);
+}
+
+.project-context-menu-item :is(svg, i) {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: 0 0 0.95rem;
+  stroke: currentColor;
+}
+
+/* ---- New project screen ------------------------------------------------- */
+/* The card is centred by its auto margins, so a short window scrolls it
+   instead of cutting its top off. */
+.project-create-workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 2.4rem);
+  overflow: auto;
+  background: #ffffff;
+}
+
+.project-create-card {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 14px;
+  margin-block: auto;
+  padding: 28px;
+  border-radius: 24px;
+  background: #f1f4f8;
+}
+
+.project-create-card h2 {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font-size: 1.35rem;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.project-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 0.2rem;
+}
+
+#new-project-name {
+  width: 100%;
+  height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 16px;
+  background-color: #ffffff;
+  outline: none;
+}
+
+#new-project-name:focus {
+  box-shadow: inset 0 0 0 2px var(--ds-color-primary);
+}
+
+@supports (corner-shape: squircle) {
+  .project-create-card,
+  #new-project-name {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+.project-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* On the very first start there is no project to go back to. */
+.project-create-workspace.is-first-run #cp22-create-cancel {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .project-create-actions {
+    flex-direction: column-reverse;
+  }
+
+  .project-create-actions .btn {
+    width: 100%;
+  }
+}
+
+/* ---- Board and port pickers (js/core/hardware.js) ----------------------- */
+/* The toolbar only holds the pickers until a popup borrows them
+   (app.hardware.controls()); it is never shown itself. */
+.viewfinder-pane-toolbar {
+  display: none;
+}
+
+.viewfinder-hardware-controls {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.hardware-control {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/* Labels and pickers form a compact row, not another button surface. */
+@layer control-groups {
+  .hardware-control {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 8px !important;
+    align-items: center !important;
+    min-height: 40px !important;
+    height: auto !important;
+  }
+  .viewfinder-hardware-controls { flex-wrap: nowrap !important; column-gap: 8px !important; }
+  .hardware-control > label { display: none !important; }
+  .hardware-control .custom-select-prefix { flex: 0 0 auto; opacity: .7; }
+  .hardware-board-control .hardware-select-trigger { max-width: 290px !important; }
+  .hardware-port-control .serial-port-trigger { max-width: 220px !important; }
+}
+
+.hardware-control :is(.hardware-select-trigger, .serial-port-trigger) {
+  display: inline-flex;
+  min-width: 0;
+  width: 100%;
+}
+
+.hardware-port-control .serial-port-preview-label {
+  min-width: 0;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#btn-top-port-refresh svg {
+  display: block;
+  stroke-width: 2.3;
+}
+
+/* The chevron on the board and port triggers turns over while the menu is open. */
+:is(.board-select-trigger, #top-port-trigger) .cp22-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  padding-left: 2px;
+  opacity: 0.7;
+  transition: transform 0.16s;
+}
+
+:is(.board-select-trigger, #top-port-trigger)[aria-expanded="true"] .cp22-chevron {
+  transform: rotate(180deg);
+}
+
+.hardware-port-control .serial-port-menu {
+  max-height: 220px;
+}
+
+.hardware-port-control .serial-port-menu-item {
+  padding: 0.38rem 0.56rem;
+}
+
+.hardware-port-control .serial-port-menu-hint {
+  color: #66738B;
+  font-size: 0.72rem;
+}
+
+/* Between the circuit's own board and the other boards in the board menu. */
+.cp22-menu-divider {
+  flex: none;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--gry-300, #E2E6ED);
+}

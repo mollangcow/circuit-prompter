@@ -1,0 +1,226 @@
+{
+  "title": "버튼 2개로 제어하는 흰색 LED 4개 위치 순환 이동 회로",
+  "behavior": "전원을 켜면 가장 왼쪽의 첫 번째 흰색 LED가 켜집니다. 왼쪽 이동 버튼(버튼 1)을 누르면 점등 위치가 왼쪽으로 이동하며(왼쪽 끝에서 누르면 가장 오른쪽 LED로 순환), 오른쪽 이동 버튼(버튼 2)을 누르면 점등 위치가 오른쪽으로 이동합니다(오른쪽 끝에서 누르면 가장 왼쪽 LED로 순환).",
+  "layoutPreference": "row",
+  "board": "uno-r4-wifi",
+  "parts": [
+    {
+      "id": "led1",
+      "catalogId": "led-white",
+      "name": "흰색 LED 1 (왼쪽)",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "led2",
+      "catalogId": "led-white",
+      "name": "흰색 LED 2",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "led3",
+      "catalogId": "led-white",
+      "name": "흰색 LED 3",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "led4",
+      "catalogId": "led-white",
+      "name": "흰색 LED 4 (오른쪽)",
+      "pinOrder": [
+        "A",
+        "K"
+      ]
+    },
+    {
+      "id": "r1",
+      "catalogId": "resistor",
+      "name": "LED 1 전류 제한 저항",
+      "value": "220",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "r2",
+      "catalogId": "resistor",
+      "name": "LED 2 전류 제한 저항",
+      "value": "220",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "r3",
+      "catalogId": "resistor",
+      "name": "LED 3 전류 제한 저항",
+      "value": "220",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "r4",
+      "catalogId": "resistor",
+      "name": "LED 4 전류 제한 저항",
+      "value": "220",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "btn1",
+      "catalogId": "pushbutton",
+      "name": "왼쪽 이동 택트 스위치",
+      "pinOrder": [
+        "A1",
+        "B1",
+        "A2",
+        "B2"
+      ]
+    },
+    {
+      "id": "btn2",
+      "catalogId": "pushbutton",
+      "name": "오른쪽 이동 택트 스위치",
+      "pinOrder": [
+        "A1",
+        "B1",
+        "A2",
+        "B2"
+      ]
+    },
+    {
+      "id": "r_btn1",
+      "catalogId": "resistor",
+      "name": "스위치 1 풀다운 저항",
+      "value": "10000",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "r_btn2",
+      "catalogId": "resistor",
+      "name": "스위치 2 풀다운 저항",
+      "value": "10000",
+      "pinOrder": [
+        "1",
+        "2"
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net-5v",
+      "endpoints": [
+        "UNO:5V",
+        "btn1:A1",
+        "btn2:A1"
+      ]
+    },
+    {
+      "id": "net-btn1-signal",
+      "endpoints": [
+        "UNO:D2",
+        "btn1:B1",
+        "r_btn1:1"
+      ]
+    },
+    {
+      "id": "net-btn2-signal",
+      "endpoints": [
+        "UNO:D3",
+        "btn2:B1",
+        "r_btn2:1"
+      ]
+    },
+    {
+      "id": "net-led1-signal",
+      "endpoints": [
+        "UNO:D4",
+        "r1:1"
+      ]
+    },
+    {
+      "id": "net-led1-anode",
+      "endpoints": [
+        "r1:2",
+        "led1:A"
+      ]
+    },
+    {
+      "id": "net-led2-signal",
+      "endpoints": [
+        "UNO:D5",
+        "r2:1"
+      ]
+    },
+    {
+      "id": "net-led2-anode",
+      "endpoints": [
+        "r2:2",
+        "led2:A"
+      ]
+    },
+    {
+      "id": "net-led3-signal",
+      "endpoints": [
+        "UNO:D6",
+        "r3:1"
+      ]
+    },
+    {
+      "id": "net-led3-anode",
+      "endpoints": [
+        "r3:2",
+        "led3:A"
+      ]
+    },
+    {
+      "id": "net-led4-signal",
+      "endpoints": [
+        "UNO:D7",
+        "r4:1"
+      ]
+    },
+    {
+      "id": "net-led4-anode",
+      "endpoints": [
+        "r4:2",
+        "led4:A"
+      ]
+    },
+    {
+      "id": "net-gnd",
+      "endpoints": [
+        "UNO:GND",
+        "r_btn1:2",
+        "r_btn2:2",
+        "led1:K",
+        "led2:K",
+        "led3:K",
+        "led4:K"
+      ]
+    }
+  ],
+  "notes": [
+    "LED의 긴 다리는 양극(애노드, A), 짧은 다리 및 모서리가 평평하게 깎인 쪽은 음극(캐소드, K)입니다.",
+    "LED 보호를 위해 아두이노 출력 핀과 각 LED의 애노드 사이에 220Ω 전류 제한 저항을 각각 직렬로 연결합니다.",
+    "택트 스위치는 브레드보드의 중앙 홈을 넘지 않도록 한쪽 뱅크에 가로 6홀 간격으로 꽂습니다.",
+    "스위치를 누르지 않았을 때 플로팅 현상을 방지하기 위해 신호 핀과 접지(GND) 사이에 10kΩ 풀다운 저항을 각각 연결합니다."
+  ]
+}

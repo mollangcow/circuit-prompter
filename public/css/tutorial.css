@@ -1,0 +1,7 @@
+/* Tutorials (first visit, assembly basics, diagnosis). */
+
+/* The tutorial pictures carry their own background: no frame around them. */
+.cp-tutorial .cp-tut-art figure { padding: 0; background: none; }
+.cp-tutorial .cp-tut-art svg { display: block; width: 100%; height: auto; border-radius: 16px; }
+/* Keep words such as "Wi-Fi" whole when the sentence wraps. */
+.cp-tutorial .cp22-bi-text { word-break: keep-all; }

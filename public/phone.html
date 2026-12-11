@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>휴대폰 카메라</title>
+<style>
+  /* 휴대폰 카메라: the phone's live view, sent to the computer as small
+     frames; the shutter sends one full-size photo for recognition. Made for a
+     phone held sideways: the viewfinder as large as fits; its picture (the 4:3
+     middle of the camera's) is exactly what goes to the computer.
+     The buttons are the computer's camera tool dock, a bar at the bottom
+     middle of the viewfinder: live 취소, 스캔 / 재스캔, 진단 실행; paused
+     활성화, 진단 실행; 동작 코드 실행 once every device passed. There is no end
+     button: the link is ended at the computer, and this page then says so.
+     One line shows in the middle of the viewfinder (전송 중, the angle, the
+     scan's result). While the diagnosis runs and the camera still has LEDs
+     to judge, the line asks to keep the circuit in view and those LEDs' boxes
+     carry a loading mark; once they are judged the computer ends the live
+     view and the line sends the user to the computer for the inputs.
+     Every change of the screen has a motion (none with the system's
+     reduced motion). */
+  html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+  /* The page is laid out landscape (--W × --H). Held upright the screen is
+     portrait, so the whole page is drawn turned 90° clockwise:
+     with the phone turned on its side it reads as a landscape screen, even
+     with the phone's rotation lock on. */
+  /* --vw × --vh: the area really visible (window.innerWidth/innerHeight, set
+     by the script). 100vh counts the space under the browser's own bars on a
+     phone, which cut the viewfinder and its buttons off. */
+  :root{--vw:100vw;--vh:100vh;--W:var(--vw);--H:var(--vh)}
+  .stage{position:fixed;left:0;top:0;width:var(--W);height:var(--H);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+  @media (orientation:portrait){
+    :root{--W:var(--vh);--H:var(--vw)}
+    .stage{left:var(--vw);transform-origin:0 0;transform:rotate(90deg)}
+  }
+  /* 16:9 뷰파인더: the photo and the frames sent are the whole 4:3
+     picture, but the phone shows only the guide: the 16:9 in its middle (the
+     height of the 2:1 band the computer always shows, 8/9 of its width). The
+     picture, the paused frame and the part boxes are laid out on the whole 4:3,
+     112.5% × 150% of the window and centred in it, and the window crops it. */
+  .frame{position:relative;flex:none;width:min(calc(var(--W) - 24px),calc((var(--H) - 24px) * 16 / 9));aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#111}
+  .frame>video,.frame>#still{position:absolute;left:50%;top:50%;width:112.5%;height:150%;transform:translate(-50%,-50%) rotate(var(--rot,0deg));object-fit:cover;background:#111}
+  /* Turned a quarter: the picture's box turned (its height across, its width down: 84.375% × 200% of the window). */
+  .frame.is-sideways>video,.frame.is-sideways>#still{width:84.375%;height:200%}
+  /* The guide is the whole window now: only its corner marks. */
+  .safe{position:absolute;inset:0;z-index:1;pointer-events:none}
+  /* The corner marks: a rounded outline (radius 14px) of which only the four corners show. */
+  .safe::before{content:"";position:absolute;inset:10px;box-sizing:border-box;border:3px solid rgba(255,255,255,.9);border-radius:14px;
+    --m:linear-gradient(#000 0 0);--l:30px;
+    -webkit-mask:var(--m) left top/var(--l) var(--l) no-repeat,var(--m) right top/var(--l) var(--l) no-repeat,var(--m) left bottom/var(--l) var(--l) no-repeat,var(--m) right bottom/var(--l) var(--l) no-repeat;
+    mask:var(--m) left top/var(--l) var(--l) no-repeat,var(--m) right top/var(--l) var(--l) no-repeat,var(--m) left bottom/var(--l) var(--l) no-repeat,var(--m) right bottom/var(--l) var(--l) no-repeat}
+  /* Held after a photo (until the computer has found the parts) or paused
+     by the computer's 취소: the last frame stays, dimmed. */
+  /* Clears with a fade when the view goes live; dims from the full picture when it stops (the script). */
+  #still{opacity:0;transition:opacity .28s ease}
+  #still.is-on{opacity:.5;transition:none}
+  /* 스캔 사진: paused after a scan, the photo the scan took, as the computer shows it,
+     with the part boxes and their values where the recognition found them. Laid on the whole 4:3,
+     as the boxes are; upright (the photo was taken turned already). */
+  #shotview{position:absolute;left:-6.25%;top:-25%;width:112.5%;height:150%;opacity:0;pointer-events:none;transition:opacity .28s ease}
+  #shotview.is-on{opacity:1}
+  /* The buttons lie over the viewfinder, along its right edge. */
+  /* width: its buttons' own (left:50% alone capped it at half the frame, and the 4:3 frame is narrower: the buttons spilled out).
+     In the dimmed strip under the safe band (its height is a sixth of the frame's), centred in it where it fits. */
+  .controls{position:absolute;left:50%;bottom:14px;width:max-content;transform:translateX(-50%);z-index:2;display:flex;align-items:center;padding:8px 4px;border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .24s ease}
+  .controls.is-off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility 0s linear .24s}
+  /* Each button sits in a slot that closes to no width (and opens again), so
+     the bar grows and shrinks with its buttons. The space between
+     buttons is the slots' own, so it closes with them. */
+  .slot{display:grid;grid-template-columns:minmax(0,1fr);flex:none;overflow:hidden;padding:0 4px;transition:grid-template-columns .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+  .slot.is-off{grid-template-columns:minmax(0,0fr);padding:0;opacity:0;visibility:hidden;pointer-events:none;transition:grid-template-columns .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .28s}
+  .pill{min-width:96px;height:44px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .2s ease,background-color .2s ease}
+  .pill>span{display:inline-block}
+  .pill:active{background:rgba(255,255,255,.3)}
+  .pill.primary{background:#457DED}
+  .pill.primary:active{background:#2F66D6}
+  /* 진단 초기화 in red. 재인식 is a plain (achromatic) pill, as on the computer. */
+  .pill.danger{background:#D64545}
+  .pill.danger:active{background:#B83737}
+  /* 동작 코드 업로드: as on the computer, the run button's label gives way to a bar. */
+  .pill .bar{display:none;width:100px;height:5px;margin:0 auto;border-radius:3px;background:rgba(255,255,255,.32);overflow:hidden}
+  .pill .bar>i{display:block;height:100%;width:90%;border-radius:3px;background:#fff;animation:fill 24s cubic-bezier(.12,.7,.25,1) both}
+  .pill.is-up>span{display:none}
+  .pill.is-up .bar{display:block}
+  .pill.is-up:disabled{opacity:1}
+  /* 진단 코드 업로드: the bar is in the middle of the screen (.wait), where it is seen; the pill keeps its label, off. */
+  #test.is-up>span:first-child{display:inline}
+  #test.is-up .bar{display:none}
+  #test.is-up:disabled{opacity:.45}
+  @keyframes fill{from{width:4%}to{width:90%}}
+  .controls .pill{min-width:76px}
+  .pill:disabled{opacity:.45}
+  .status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;box-sizing:border-box;width:max-content;max-width:calc(100% - 48px);padding:12px 20px;border-radius:16px;background:rgba(0,0,0,.6);font-size:15px;font-weight:600;line-height:22px;text-align:center;white-space:pre-line;word-break:keep-all;pointer-events:none;opacity:0;transition:opacity .2s ease}
+  .status.is-on{opacity:1}
+  .status.is-top{top:16px;transform:translateX(-50%)}
+  /* 대기 화면: while the computer recognises the scan, or the 진단
+     code goes up to the board, the viewfinder is blurred under a loading
+     circle and one line (the computer's own words for the scan). */
+  .wait{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:16px;font-weight:600;line-height:22px;text-align:center;word-break:keep-all;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility 0s linear .24s}
+  .wait.is-on{opacity:1;visibility:visible;transition:opacity .24s ease}
+  .wait>small{display:block;max-width:300px;font-size:14px;font-weight:500;line-height:20px;opacity:.86}
+  .wait>small:empty{display:none}
+  .wait>.wbar{order:3;display:none;width:min(240px,70%);margin-top:4px;height:6px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
+  .wait>.wbar>i{display:block;height:100%;width:90%;border-radius:3px;background:#fff;animation:fill 24s cubic-bezier(.12,.7,.25,1) both}
+  .wait.is-upload>.wbar{display:block}
+  .wait.is-upload>i{display:none}
+  .wait>i{width:36px;height:36px;box-sizing:border-box;border:3px solid rgba(255,255,255,.28);border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite}
+  .notice{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font-size:16px;background:#000;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}
+  .notice.is-on{opacity:1;visibility:visible;transition:opacity .28s ease}
+  /* 부품 상자: the parts the computer found on the
+     circuit photo, drawn over the live view and following the circuit as on
+     the computer (its colours: a part of the circuit yellow, passed green,
+     any other box pink). Under the buttons; hidden while the circuit is out
+     of the picture. */
+  .boxes{position:absolute;left:-6.25%;top:-25%;width:112.5%;height:150%;z-index:1;pointer-events:none;transition:opacity .24s ease}
+  .boxes.is-off,.boxes.is-lost{opacity:0}
+  .box{position:absolute;box-sizing:border-box;border:3px solid #EC4899;border-radius:12px;background:rgba(236,72,153,.1);transition:border-color .24s ease,background-color .24s ease}
+  .box>span{position:absolute;left:-3px;bottom:100%;margin-bottom:3px;padding:2px 8px;border-radius:7px;background:#EC4899;color:#fff;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;transition:background-color .24s ease,color .24s ease}
+  .box:not(.busy)>span:empty{display:none}
+  .box.part{border-color:#FACC15;background:rgba(250,204,21,.1)}
+  .box.part>span{background:#FACC15;color:#422006}
+  .box.pass{border-color:#22c55e;background:rgba(34,197,94,.1)}
+  .box.pass>span{background:#22c55e}
+  /* 측정값 (SOT) just below the box, so it never covers the part. */
+  .box>b{position:absolute;left:50%;top:100%;margin-top:3px;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:#1C2433;color:#fff;font:600 12px/18px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+  .box>b:empty{display:none}
+  /* 출력장치 관찰 중: a loading mark before the name of an LED the camera is still judging;
+     the mark opens and closes by its width, so the name moves over with it. */
+  .box>span::before{content:"";display:inline-block;box-sizing:border-box;width:0;height:10px;margin-right:0;border:0 solid currentColor;border-top-color:transparent;border-radius:50%;vertical-align:-1px;opacity:0;animation:spin .8s linear infinite;transition:width .24s ease,margin-right .24s ease,border-width .24s ease,opacity .2s ease}
+  .box.busy>span::before{width:10px;margin-right:6px;border-width:2px;opacity:1}
+  .box.busy>span:empty::before{margin-right:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){
+    .box>span::before{animation-duration:2.4s}
+    .controls,.slot,.pill,#still,.boxes,.box,.box>span,.box>span::before,.status,.notice,.wait{transition:none!important}
+    .wait>i{animation-duration:2.4s}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="frame" id="frame"><video id="view" autoplay playsinline muted></video><canvas id="still"></canvas><canvas id="shotview"></canvas><div class="safe" aria-hidden="true"></div><div class="boxes is-off" id="boxes"></div>
+  <div class="controls" id="controls">
+    <span class="slot"><button class="pill" id="cancel" type="button" disabled><span>취소</span></button></span>
+    <span class="slot"><button class="pill primary" id="shutter" type="button" disabled><span>스캔</span></button></span>
+    <span class="slot is-off"><button class="pill" id="resume" type="button"><span>활성화</span></button></span>
+    <span class="slot"><button class="pill primary" id="test" type="button" disabled><span>진단 실행</span><span class="bar" role="progressbar" aria-label="진단 코드 업로드"><i></i></span></button></span>
+    <span class="slot is-off"><button class="pill primary" id="run" type="button" disabled><span>동작 코드 실행</span><span class="bar" role="progressbar" aria-label="동작 코드 업로드"><i></i></span></button></span>
+  </div><div class="wait" id="wait" role="status" aria-live="polite"><i aria-hidden="true"></i><span></span><span class="wbar" role="progressbar" aria-label="진단 코드 업로드"><i></i></span><small></small></div></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="notice" id="notice"></div>
+</div>
+<script>
+(() => {
+  // The visible area, kept current (the browser's bars come and go).
+  const area = () => { const d = document.documentElement.style; d.setProperty('--vw', innerWidth + 'px'); d.setProperty('--vh', innerHeight + 'px'); };
+  area(); addEventListener('resize', area); addEventListener('orientationchange', () => setTimeout(area, 200)); window.visualViewport?.addEventListener('resize', area);
+  const token = new URLSearchParams(location.search).get('t') || '';
+  const view = document.getElementById('view'), shutter = document.getElementById('shutter');
+  const statusEl = document.getElementById('status'), notice = document.getElementById('notice');
+  let ended = false, statusTimer = 0;
+  // 가운데 문구: one line in the middle of the viewfinder.
+  // A passing line (전송 중, 전송 실패) comes first; without one, the line of
+  // the 진단's phase (the computer sends it with the boxes): 'observe' while
+  // the camera still has LEDs to judge, shown over the live view; 'done' once
+  // it has judged them all, shown once the computer has ended the live view.
+  // aim: live, before the circuit was scanned once: the angle for the scan.
+  // ready: the scan found every device of the circuit and 진단 실행 waits; at the top, clear of the boxes.
+  // rescan: the scan missed a part of the circuit or found one it does not have; the shutter reads 재스캔.
+  // lost: the circuit is not found in the live view; before any other line but a passing one.
+  const NOTES = { lost: '회로가 화면에서 벗어났습니다.\n스캔했을 때처럼 회로 전체가 보이도록 카메라를 맞춰 주세요.', rescan: '부품을 제대로 인식하지 못했습니다.\n각도를 바꿔 다시 스캔해 주세요.', ready: '부품을 모두 인식했습니다.\n진단 실행을 눌러 주세요.', aim: '모든 부품이 점퍼선에 가려지지 않고 보이도록 각도를 맞춰 주세요.\n아두이노 보드는 찍지 않아도 됩니다.', observe: '출력장치를 진단하고 있습니다.\n진단이 끝날 때까지 촬영 방향을 유지해 주세요.', done: '출력장치 진단이 끝났습니다.\n입력장치는 컴퓨터 화면에서 진단합니다.' };
+  let flash = '', phase = '', scanned = true, ready = false, rescan = false, lostShown = false;
+  // another line takes the place of the one showing with a fade out and in.
+  let fadeEnd = 0, swapTimer = 0;
+  function note() {
+    const text = flash || (lostShown && live ? NOTES.lost : '') || (phase === 'observe' && live ? NOTES.observe : phase === 'done' && !live ? NOTES.done : !phase && live && !scanned ? NOTES.aim : !phase && rescan ? NOTES.rescan : !phase && ready ? NOTES.ready : ''), on = statusEl.classList.contains('is-on');
+    clearTimeout(swapTimer);
+    if (text === statusEl.textContent && text) { statusEl.classList.add('is-on'); return; }
+    if (on) { statusEl.classList.remove('is-on'); fadeEnd = performance.now() + (calm ? 0 : 200); }
+    if (!text) return;
+    const left = fadeEnd - performance.now(); if (left > 0) { swapTimer = setTimeout(note, left); return; }
+    statusEl.textContent = text; statusEl.classList.toggle('is-top', text === NOTES.ready || text === NOTES.rescan); statusEl.classList.add('is-on');
+  }
+  const say = (text, ms) => { clearTimeout(statusTimer); flash = text; if (ms) statusTimer = setTimeout(hush, ms); note(); };
+  const hush = () => { clearTimeout(statusTimer); flash = ''; note(); };
+  // 대기 화면: 'scan' while the photo is recognised (sent from here, or the
+  // computer's own scan of this camera), 'upload' while the 진단 code goes up.
+  // The computer says which with the boxes (busy); a photo sent from here
+  // shows it at once, before the computer's word comes.
+  // Second line: the camera is to stay where it is, as the 진단 follows.
+  const WAITS = { scan: ['AI가 부품을 인식하고 있습니다…', '인식이 완료될 때까지 촬영 방향을 유지해 주세요.'], upload: ['진단 코드를 업로드 중입니다', '진단 코드가 적용될 때까지 촬영 방향을 유지해 주세요.'] };
+  const waitEl = document.getElementById('wait'), waitBar = waitEl.querySelector('.wbar>i'); let busy = '', sentPhoto = false;
+  function waitView() {
+    const kind = busy || (sentPhoto && held ? 'scan' : ''), on = !!WAITS[kind] && !ended;
+    if (on) { waitEl.children[1].textContent = WAITS[kind][0]; waitEl.querySelector('small').textContent = WAITS[kind][1];
+      // 진단 코드 업로드: a bar in the middle of the screen in place of the circle; it starts over with each upload.
+      const up = kind === 'upload'; if (up && !waitEl.classList.contains('is-upload')) { waitBar.style.animation = 'none'; void waitBar.offsetWidth; waitBar.style.animation = ''; }
+      waitEl.classList.toggle('is-upload', up); }
+    waitEl.classList.toggle('is-on', on); statusEl.style.visibility = on ? 'hidden' : '';
+  }
+  // 화면 변화의 모션. calm: the system's 동작 줄이기.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, EASE = 'cubic-bezier(.2,.8,.2,1)';
+  // A dock button comes and goes with its slot (closed to no width, the stylesheet's .slot).
+  const show = (btn, on) => btn.parentElement.classList.toggle('is-off', !on);
+  // A button's new label: it fades in and the button's width follows (as the computer's 카메라 선택 does).
+  const relabel = (btn, text) => { const label = btn.firstElementChild; if (label.textContent === text) return;
+    const from = btn.offsetWidth; label.textContent = text;
+    if (calm || !from || btn.parentElement.classList.contains('is-off')) return;
+    const to = btn.offsetWidth; if (to !== from) btn.animate([{ width: from + 'px' }, { width: to + 'px' }], { duration: 280, easing: EASE });
+    label.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE }); };
+  // No 종료 button here: the link is ended at the computer, and this page then says so.
+  const stop = text => { ended = true; document.getElementById('wait')?.classList.remove('is-on'); shutter.disabled = true; document.getElementById('controls').classList.add('is-off'); notice.textContent = text; notice.classList.add('is-on'); view.srcObject?.getTracks().forEach(t => t.stop()); };
+  const post = (path, blob) => fetch(path + '?t=' + encodeURIComponent(token), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob, cache: 'no-store' });
+  const jpeg = (canvas, q) => new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // The screen stays on while the page is open (where the browser allows it).
+  const keepAwake = () => navigator.wakeLock?.request('screen').catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+  const resumeBtn = document.getElementById('resume'), still = document.getElementById('still');
+  const frameEl = document.getElementById('frame');
+  // Held upright (the page drawn turned clockwise), the camera's picture is
+  // turned back a quarter (270°) inside it so the scene stays upright, and
+  // what is sent is turned the same way.
+  const portrait = matchMedia('(orientation: portrait)');
+  const turn = () => portrait.matches ? 270 : 0;
+  const applyRot = () => { frameEl.style.setProperty('--rot', turn() + 'deg'); frameEl.classList.toggle('is-sideways', turn() % 180 === 90); };
+  portrait.addEventListener?.('change', applyRot); applyRot();
+  // The picture as the viewfinder shows it: turned, then cut to 18:9 from the middle, at most maxW wide.
+  // The camera is asked for what it gave before (1920×1080; asking some phones for 4:3 left the view stalled);
+  // what is sent is the 4:3 from its middle.
+  const shot = (canvas, maxW) => {
+    const w = view.videoWidth, h = view.videoHeight; if (!w || !h) return false;
+    // The computer gets the picture exactly as the viewfinder shows it (the
+    // computer used to turn every frame a quarter more; it no longer does).
+    const r = turn(), side = r % 180 === 90, rw = side ? h : w, rh = side ? w : h, cw = Math.min(rw, rh * 4 / 3), ch = cw * 3 / 4, k = Math.min(1, maxW / cw);
+    canvas.width = Math.round(cw * k); canvas.height = Math.round(ch * k);
+    const ctx = canvas.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(canvas.width / 2, canvas.height / 2); ctx.scale(k, k); ctx.rotate(r * Math.PI / 180); ctx.drawImage(view, -w / 2, -h / 2, w, h);
+    return true;
+  };
+  // held: since when the view waits on a photo's recognition (0: not waiting).
+  let live = false, starting = false, held = 0, quiet = false, run = 0, framesSent = 0, lastShot = null, lastShotRef = '', shotPending = false;
+  const ended403 = () => stop('연결이 끝났습니다. 컴퓨터에서 QR 코드를 다시 띄워 주세요.');
+  // Tells the server (and so the computer) whether the camera runs.
+  const tell = (on, by) => fetch(`/phone/live?t=${encodeURIComponent(token)}&on=${on ? 1 : 0}&by=${by}`, { method: 'POST', cache: 'no-store' }).then(r => { if (r.status === 403) ended403(); }).catch(() => {});
+  // Not live, the shutter stays where it is, only off. 라이브
+  // 재개 shows only when the computer paused the camera (its 취소), not while
+  // a photo is being recognised.
+  // The dock: live (or waiting on a photo) 취소, 부품 인식 / 재인식; paused 재인식 (라이브 재개).
+  const cancelBtn = document.getElementById('cancel'), testBtn = document.getElementById('test');
+  // 버튼 하나: live, the computer's dock shows 재인식 or 진단 실행, not both ('scan' / 'test', sent with the boxes); this dock shows the same one.
+  let one = '', pausedNow = false;
+  const showLive = (on, waiting = false) => { const paused = !on && !waiting; pausedNow = paused; show(shutter, !paused && one !== 'test'); show(cancelBtn, !paused); shutter.disabled = cancelBtn.disabled = !on; show(resumeBtn, paused);
+    // The view stops on the picture it had and dims from there; going live it clears (the stylesheet's fade).
+    const dim = !on && !still.classList.contains('is-on'); still.classList.toggle('is-on', !on); if (dim && !calm) still.animate([{ opacity: 1 }, { opacity: .5 }], { duration: 280, easing: 'ease' });
+    note(); };
+  // 진단 실행 as the computer's dock has it: off or on. While 진단 runs it is away.
+  let soon = 0, pressed = '', shown = '', testLabel = '진단 실행';
+  const showTest = state => { shown = state;
+    // Just pressed: off until the computer's button changes (a second press would undo the first).
+    if (Date.now() < soon && state === pressed) { testBtn.disabled = true; return; } soon = 0;
+    // Paused, only 재인식 (no 진단 from the paused view); live, as the computer shows it.
+    // 진단 코드 업로드: the label gives way to a bar, as 동작 코드 실행 does (shown paused or live, as the computer's).
+    const up = state === 'up'; testBtn.classList.toggle('is-up', up);
+    show(testBtn, up || state !== 'running' && (pausedNow ? state === 'reset' : one !== 'scan')); testBtn.disabled = state !== 'ready' && state !== 'reset';
+    // 진단 초기화: as the computer's, in red.
+    testBtn.classList.toggle('primary', state !== 'reset'); testBtn.classList.toggle('danger', state === 'reset');
+    relabel(testBtn, state === 'reset' ? '진단 초기화' : testLabel); };
+  const freeze = () => { const w = view.videoWidth, h = view.videoHeight; if (w && h) { still.width = w; still.height = h; still.getContext('2d').drawImage(view, 0, 0, w, h); } };
+  const camOn = () => !!view.srcObject?.getVideoTracks().some(t => t.readyState === 'live');
+
+  async function start() {
+    if (!navigator.mediaDevices?.getUserMedia) return stop('이 브라우저에서는 카메라를 쓸 수 없습니다.');
+    if (starting || live || ended) return;
+    starting = true;
+    // After a photo the camera was only held, not stopped: it is used as it is.
+    if (!camOn()) try {
+      view.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      await view.play();
+    } catch (e) { starting = false; return stop('카메라를 켤 수 없습니다. 브라우저에서 카메라 권한을 허용해야 합니다.'); }
+    if (held) hush();
+    starting = false; held = 0; sentPhoto = false; live = true; waitView(); showLive(true); showShot(false);
+    keepAwake(); frames();
+  }
+  // 촬영 후 대기: a photo does not stop the camera. The
+  // view only waits (the photo's frame, dimmed, nothing sent) until the
+  // computer has found the parts and turns the flag on again.
+  function hold() {
+    if (!live) return;
+    live = false; held = Date.now(); freeze(); showLive(false, true);
+  }
+  // Pause (the computer's 취소, or a photo never answered): the last frame
+  // stays (dimmed), the camera stops, 라이브 재개 shows.
+  function pause() {
+    if (!live && !held) return;
+    if (live) freeze();
+    if (held) hush();
+    live = false; held = 0; sentPhoto = false; waitView();
+    view.srcObject?.getTracks().forEach(t => t.stop()); view.srcObject = null;
+    showLive(false); showShot(true);
+  }
+  // The scan's photo on the paused view, when the computer's photo is that scan (its gray frame, ref.g,
+  // came with the next boxes after it): the boxes at their places on it (no tracking: the identity).
+  const shotview = document.getElementById('shotview');
+  function showShot(on) {
+    const ok = !!(on && lastShot && track && lib && track.g === lastShotRef);
+    if (ok) { if (shotview.width !== lastShot.width || shotview.height !== lastShot.height) { shotview.width = lastShot.width; shotview.height = lastShot.height; }
+      shotview.getContext('2d').drawImage(lastShot, 0, 0); M = target = lib.IDENTITY; misses = outs = 0; place(); boxesEl.classList.remove('is-lost'); }
+    shotview.classList.toggle('is-on', ok);
+  }
+
+  // Live view for the computer: about 10 frames a second, 1280 px wide, only while live.
+  async function frames() {
+    const small = document.createElement('canvas'), mine = ++run;
+    while (!ended && live && mine === run) {
+      const began = performance.now();
+      if (document.visibilityState === 'visible' && shot(small, 1280)) {
+        try {
+          const r = await post('/phone/frame', await jpeg(small, .6));
+          if (r.status === 403) return ended403();
+          if (r.ok) framesSent++;
+        } catch { await wait(800); }
+      }
+      await wait(Math.max(0, 100 - (performance.now() - began)));
+    }
+  }
+
+  // The shutter: one full-size photo; the computer starts recognition, and
+  // the view waits until the computer turns the flag on again (the parts
+  // found, or the photo not taken). The flag goes off before the photo is
+  // sent, so the computer's "on" always comes after it.
+  shutter.addEventListener('click', async () => {
+    const w = view.videoWidth, h = view.videoHeight;
+    if (!w || !h || ended || !live) return;
+    shutter.disabled = true;
+    const full = document.createElement('canvas'); shot(full, 4096); lastShot = full; shotPending = true;
+    hold(); say('전송 중');
+    quiet = true; await tell(false, 'photo'); quiet = false;
+    if (ended) return;
+    let ok = false;
+    try {
+      const r = await post('/phone/photo', await jpeg(full, .92));
+      if (r.status === 403) return ended403();
+      ok = r.ok;
+    } catch { /* not sent */ }
+    if (ok) { if (held) { hush(); sentPhoto = true; waitView(); } return; }
+    // Not sent: live again at once.
+    await tell(true, 'phone'); await start(); if (!ended) say('전송 실패', 1600);
+  });
+  // 라이브 활성화 on the paused view: the camera goes live; the photo is
+  // taken only with 스캔 there (taking it the moment the camera came on was too soon).
+  resumeBtn.addEventListener('click', async () => { if (live || ended) return; await tell(true, 'phone'); await start(); });
+  // 취소: the camera pauses here and on the computer (its own 취소).
+  cancelBtn.addEventListener('click', async () => { if (!live || ended) return; pause(); quiet = true; await tell(false, 'stop'); quiet = false; });
+  // 진단 실행 / 중지: the computer carries it out; the button follows the computer's.
+  testBtn.addEventListener('click', async () => {
+    if (ended || testBtn.disabled) return;
+    // 진단 초기화 asks first, with the computer's words.
+    const reset = shown === 'reset';
+    if (reset && !confirm('진단 결과를 모두 지웁니다.\n다시 진단을 마칠 때까지 동작 코드를 실행할 수 없습니다.')) return;
+    testBtn.disabled = true; pressed = shown; soon = Date.now() + 4000;
+    try { const r = await fetch('/phone/cmd?t=' + encodeURIComponent(token) + '&name=' + (reset ? 'reset' : 'test'), { method: 'POST', cache: 'no-store' }); if (r.status === 403) ended403(); } catch { soon = 0; }
+  });
+
+  // 동작 코드 실행: shown once every device passed, as the computer's dock has it; the computer carries it out.
+  const runBtn = document.getElementById('run'); let runState = '', runSoon = 0, fast = false;   // fast: values show on the boxes
+  function showRun(state) { runState = state; show(runBtn, !!state); if (!state) return;
+    const on = state === 'on'; runBtn.classList.toggle('primary', !on); runBtn.classList.toggle('danger', on); runBtn.classList.toggle('is-up', state === 'up');
+    relabel(runBtn, on ? '동작 실행 취소' : '동작 코드 실행'); runBtn.disabled = Date.now() < runSoon || !(state === 'ready' || on); }
+  runBtn.addEventListener('click', async () => {
+    if (ended || runBtn.disabled) return;
+    runBtn.disabled = true; runSoon = Date.now() + 1500; setTimeout(() => showRun(runState), 1600);
+    try { const r = await fetch('/phone/cmd?t=' + encodeURIComponent(token) + '&name=run', { method: 'POST', cache: 'no-store' }); if (r.status === 403) ended403(); } catch { runSoon = 0; }
+  });
+
+  // The computer's 새로운 스캔 / 취소 come as the shared flag; an ended link answers 403.
+  (async function follow() {
+    while (!ended) {
+      await wait(held || Date.now() < soon || fast || runState === 'on' ? 400 : 1000);   // (and while values show on the boxes or the code runs)   // waiting on a photo or on 진단 실행: looked at more often
+      try {
+        const r = await fetch('/phone/state?t=' + encodeURIComponent(token), { cache: 'no-store' });
+        if (r.status === 403) return ended403();
+        const s = r.ok ? await r.json() : null;
+        if (s && !ended) showTest(s.test || '');
+        if (s && !ended && typeof s.track === 'number' && s.track !== trackSeq) void loadTrack(s.track);
+        // Not awaited: the camera can take seconds to restart (or ask again),
+        // and the polling must go on meanwhile, or the computer thinks the phone left.
+        if (quiet) continue;   // the flag is on its way to the server
+        if (s && s.live && !live) void start();
+        else if (s && !s.live && live) pause();
+        // A photo never answered (the computer's page closed): 라이브 재개 shows.
+        else if (held && Date.now() - held > 60000) pause();
+      } catch { /* try again */ }
+    }
+  })();
+
+  // 부품 상자: the computer sends, once per change, the circuit
+  // photo as a small gray picture and each part's box on it (/phone/track;
+  // the state's `track` number says when it changed). This page follows the
+  // circuit in its own camera picture with the computer's own code
+  // (/phone/track.js, live-track.mjs) and moves the boxes, so they do not
+  // wait on the network. The same data says whether the circuit was scanned
+  // before: the shutter reads 부품 인식, then 재인식.
+  // it also carries the 진단's phase (the middle line, NOTES) and marks
+  // the LEDs the camera is still judging (busy: a loading mark on the box).
+  // When only that changed (the same photo), the boxes stay where they are.
+  const boxesEl = document.getElementById('boxes'), LOST = 6, OUT = 4;
+  let lib = null, track = null, tracker = null, trackSeq = -1, loading = false, M = null, target = null, misses = 0, outs = 0, lastFrame = 0;
+  const unpack = text => { const s = atob(text), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; };
+  const pct = v => (v * 100).toFixed(2) + '%';
+  // Each box from its place on the photo to its place in the picture now; the share of them in the picture.
+  function place() {
+    if (!track) return 1;
+    const r = track.ref, els = boxesEl.children; let inside = 0;
+    track.boxes.forEach((b, i) => {
+      const [l, t, w, h] = lib.moveBox(b.b, r.crop, M, r.w, r.h), s = els[i].style;
+      s.left = pct(l); s.top = pct(t); s.width = pct(w); s.height = pct(h);
+      const cx = l + w / 2, cy = t + h / 2; if (cx > 0 && cx < 1 && cy > 0 && cy < 1) inside++;
+    });
+    return inside / track.boxes.length;
+  }
+  async function loadTrack(seq) {
+    if (loading) return; loading = true;
+    try {
+      const r = await fetch('/phone/track?t=' + encodeURIComponent(token), { cache: 'no-store' }); if (!r.ok) return;
+      const d = await r.json(); trackSeq = seq;
+      rescan = !!d?.rescan; relabel(shutter, rescan ? '재스캔' : '스캔'); shutter.classList.toggle('primary', !d?.shot || rescan); scanned = !!d?.shot; ready = !!d?.ready;   // (Primary until the circuit was scanned once)
+      // 진단 이어하기 when the computer's button reads so (a 진단 stopped with some devices passed).
+      testLabel = d?.testLabel === '진단 이어하기' ? '진단 이어하기' : '진단 실행'; if (shown !== 'reset') relabel(testBtn, testLabel);
+      phase = NOTES[d?.phase] ? d.phase : ''; note(); busy = WAITS[d?.busy] ? d.busy : ''; waitView(); showRun(d?.run || '');
+      one = d?.one === 'test' || d?.one === 'scan' ? d.one : ''; show(shutter, !pausedNow && one !== 'test'); showTest(shown);
+      const ref = d?.ref, boxes = Array.isArray(d?.boxes) ? d.boxes.filter(b => Array.isArray(b?.b) && b.b.length === 4 && b.b.every(Number.isFinite)) : [];
+      const usable = !!ref?.g && ref.w > 0 && ref.h > 0 && boxes.length > 0, same = usable && !!track && track.g === ref.g;
+      // Not the same photo: the boxes fade away before they are taken out.
+      if (!same) { track = tracker = target = null; const old = [...boxesEl.children]; boxesEl.classList.add('is-off'); if (old.length) setTimeout(() => old.forEach(el => el.remove()), calm ? 0 : 260); }
+      if (!usable) return;
+      let next = null;
+      if (!same) {
+        lib = lib || await import('/phone/track.js?t=' + encodeURIComponent(token));
+        const px = unpack(ref.g); if (px.length !== ref.w * ref.h) return;
+        next = lib.createTracker(px, ref.w, ref.h);
+      }
+      // The same boxes are changed in place, so a colour or the loading mark changes with a motion.
+      const dress = (el, b) => { const cls = 'box' + (b.kind === 'pass' ? ' pass' : b.kind === 'part' ? ' part' : '') + (b.busy ? ' busy' : ''), text = String(b.label || ''), label = el.firstElementChild, value = el.lastElementChild, v = String(b.value || ''); if (el.className !== cls) el.className = cls; if (label.textContent !== text) label.textContent = text; if (value.textContent !== v) value.textContent = v; return el; };
+      if (same && boxesEl.children.length === boxes.length) boxes.forEach((b, i) => dress(boxesEl.children[i], b));
+      else boxesEl.replaceChildren(...boxes.map(b => { const el = document.createElement('div'); el.append(document.createElement('span'), document.createElement('b')); return dress(el, b); }));
+      fast = boxes.some(b => b.value);
+      if (same) { track.boxes = boxes; place(); return; }
+      // Hidden until the circuit is found in the picture.
+      tracker = next; M = lib.IDENTITY; misses = LOST; outs = 0; boxesEl.classList.add('is-lost');
+      track = { g: ref.g, ref: { w: ref.w, h: ref.h, crop: ref.crop || { x: 0, y: 0, w: 1, h: 1 } }, boxes };
+      // The first new photo after this phone's scan is that scan's.
+      if (shotPending) { shotPending = false; lastShotRef = ref.g; }
+      if (!live && pausedNow) showShot(true);
+    } catch { /* asked for again with the next state */ } finally { loading = false; }
+  }
+  // Measured ten times a second on a small gray copy of the viewfinder's picture.
+  const probe = document.createElement('canvas'), sized = document.createElement('canvas'), sizedCtx = sized.getContext('2d', { willReadFrequently: true });
+  setInterval(() => {
+    // 출력 장치 진단 후: paused by the computer, the boxes stay over the last frame where they were, and keep following the computer's colours and values.
+    const paused = !live && !held && still.classList.contains('is-on'), on = !!track && (live || paused); if (boxesEl.classList.contains('is-off') === on) boxesEl.classList.toggle('is-off', !on);
+    if (!live || !track || document.visibilityState !== 'visible') return;
+    const r = track.ref; let ok = false;
+    try {
+      // The same shape of picture as the photo's, or nothing to compare.
+      if (shot(probe, lib.TRACK_W) && Math.abs(probe.width / probe.height - r.w / r.h) < .04 * r.w / r.h) {
+        if (sized.width !== r.w || sized.height !== r.h) { sized.width = r.w; sized.height = r.h; }
+        sizedCtx.drawImage(probe, 0, 0, r.w, r.h);
+        const got = tracker.step(lib.gray(sizedCtx.getImageData(0, 0, r.w, r.h).data, r.w, r.h)); ok = got.ok;
+        // Found again after being lost: straight to the new place.
+        if (ok) { const to = got.show || got.m; if (misses >= LOST || !target) M = to; target = to; }
+      }
+    } catch { /* this frame is left out */ }
+    misses = ok ? 0 : misses + 1;
+    outs = place() < .5 ? outs + 1 : 0;
+    boxesEl.classList.toggle('is-lost', misses >= LOST || outs >= OUT);
+    // 회로 이탈: said in the middle line while the circuit stays out of the picture (and taken back once it is found).
+    const away = !!track && boxesEl.classList.contains('is-lost'); if (away !== lostShown) { lostShown = away; note(); }
+  }, 100);
+  // The boxes move toward the measured place on every screen frame (as on the computer).
+  const ease = now => { requestAnimationFrame(ease); const dt = Math.min(100, now - lastFrame); lastFrame = now;
+    if (!live || !track || !target || M === target || document.visibilityState !== 'visible') return;
+    const next = lib.easeM(M, target, track.ref.w, dt); if (next !== M) { M = next; place(); } };
+  requestAnimationFrame(ease);
+
+  start();
+
+})();
+</script>
+</body>
+</html>

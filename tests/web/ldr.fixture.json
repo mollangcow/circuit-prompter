@@ -1,0 +1,6 @@
+{"title":"조도센서 밝기 알림","behavior":"어두워지면 LED를 켭니다.","board":"uno-r3","layoutPreference":"row","parts":[
+ {"id":"LDR1","catalogId":"ldr","name":"조도센서","pinOrder":["1","2"]},{"id":"R1","catalogId":"resistor","name":"분압 저항","value":"10000","pinOrder":["1","2"]},
+ {"id":"LED1","catalogId":"led-green","name":"초록 LED","pinOrder":["A","K"]},{"id":"R2","catalogId":"resistor","name":"LED 저항","value":"220","pinOrder":["1","2"]},
+ {"id":"LED2","catalogId":"led-blue","name":"파랑 LED","pinOrder":["A","K"]},{"id":"R3","catalogId":"resistor","name":"LED 저항","value":"220","pinOrder":["1","2"]}],
+ "nets":[{"id":"5V","endpoints":["LDR1:1","UNO:5V"]},{"id":"sense","endpoints":["LDR1:2","R1:1","UNO:A0"]},{"id":"GND","endpoints":["R1:2","UNO:GND","LED1:K","LED2:K"]},
+ {"id":"d1","endpoints":["UNO:D2","R2:1"]},{"id":"a1","endpoints":["R2:2","LED1:A"]},{"id":"d2","endpoints":["UNO:D3","R3:1"]},{"id":"a2","endpoints":["R3:2","LED2:A"]}]}

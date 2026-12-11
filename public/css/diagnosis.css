@@ -1,0 +1,1150 @@
+/* 프로그래밍 camera and 동작 진단: camera states and notes, the x-ray
+   tutorial on the empty camera, the camera dock, the diagnosis panel, box
+   decorations and the focus tooltip, and the popups of this stage (LED
+   failure, upload, phone link, camera intro). */
+
+/* ---- Camera states (#viewfinder-container) ---- */
+/* The camera's own bottom bar and its close button give way to the tool dock. */
+.cp22-cam-actions,
+.cp22-cam-close { display: none; }
+
+/* Empty camera: the x-ray circuit under the (see-through) media box, hidden
+   while the video plays or a photo is shown. */
+#viewfinder-container > .cp22-xray { z-index: 0; }
+#viewfinder-container.cp22-live > .cp22-xray { display: none; }
+#viewfinder-container.cp22-has-shot > :is(.cp22-xray, .cp22-scan-hint) { display: none; }
+
+/* The first-visit hint over the x-ray (the design board's drag hint look). */
+#viewfinder-container > .cp22-scan-hint {
+  left: 50%;
+  top: 16px;
+  z-index: 25;
+}
+#viewfinder-container.cp22-live > .cp22-scan-hint { display: none; }
+
+/* Held hidden while 프로그래밍 is being switched to; they rise once it is. */
+#viewfinder-container.cp22-ui-hold :is(.scan-choice-card, .cp22-scan-hint) { opacity: 0; }
+.workspace-viewfinder-pane:has(#viewfinder-container.cp22-ui-hold) #cp22-dock[data-mode=camera] { opacity: 0; }
+
+/* A photo of the circuit before it changed: half as bright, with a line
+   asking for a new photo (in the middle, or at the top over the live view). */
+#viewfinder-container.cp22-has-shot.cp22-shot-stale > #media-wrapper { filter: brightness(.5); }
+.cp22-shot-stale-note {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 24;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 48px);
+  margin: 0;
+  padding: 10px 18px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, .78);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+  pointer-events: none;
+}
+#viewfinder-container.cp22-has-shot.cp22-shot-stale:not(.cp22-live) > .cp22-shot-stale-note { display: block; }
+#viewfinder-container.cp22-live.cp22-shot-stale > .cp22-shot-stale-note {
+  display: block;
+  top: 16px;
+  transform: translateX(-50%);
+}
+
+/* Live tracking: after a photo the boxes follow the circuit, gliding between
+   measurements; while the circuit is lost they hide and a warning shows. */
+#viewfinder-container.cp22-tracking .bbox-overlay .bounding-box {
+  transition: left .16s linear, top .16s linear, width .16s linear, height .16s linear, opacity .2s ease;
+}
+#viewfinder-container.cp22-tracking.cp22-track-lost .bbox-overlay .bounding-box {
+  opacity: 0;
+  pointer-events: none;
+}
+.cp22-track-note {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 24;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: min(420px, calc(100% - 48px));
+  margin: 0;
+  padding: 12px 20px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: rgba(11, 18, 32, .78);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+  white-space: pre-line;
+  word-break: keep-all;
+  pointer-events: none;
+}
+#viewfinder-container.cp22-live.cp22-tracking.cp22-track-lost > .cp22-track-note { display: block; }
+
+/* Centre note over the camera (aim, upload, rescan, ready). */
+#viewfinder-container > .cp22-cam-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 24;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  padding: 14px 22px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, .62);
+  color: #fff;
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .24s ease;
+}
+#viewfinder-container > .cp22-cam-note.is-on { opacity: 1; }
+#viewfinder-container > .cp22-cam-note.is-top {
+  top: 16px;
+  transform: translateX(-50%);
+}
+.cp22-cam-note b {
+  font-size: 16px;
+  line-height: 24px;
+}
+.cp22-cam-note small {
+  font-size: 14px;
+  line-height: 21px;
+  opacity: .86;
+}
+
+/* One note style for both places: the line over the camera while a
+   diagnosis runs, and the diagnosis panel's status line (below). */
+.cp22-test-note {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  z-index: 24;
+  transform: translateX(-50%);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 22px;
+  max-width: calc(100% - 48px);
+  margin: 0;
+  padding: 10px 18px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, .78);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---- X-ray: the circuit drawing light-on-dark, tinted cyan, faint ---- */
+/* The circuit sits as far in as on the 조립 board, so both draw it at the same size. */
+.cp22-xray {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px max(28px, calc((100% - (100cqw - 34px) * .76) / 2)) 120px;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #1b2a44 0%, #0b1220 78%);
+}
+.cp22-xray > div {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cp22-xray svg {
+  width: 100%;
+  height: 100%;
+  filter: grayscale(1) invert(1) brightness(1.15) contrast(1.25) sepia(.55) hue-rotate(165deg) saturate(2.6);
+  opacity: .28;
+}
+.cp22-xray .cp22-board-labels { display: none; }
+
+/* Viewfinder corners around the circuit; each drifts towards the middle and
+   back on a loop (--dx/--dy per corner, in drawing units). */
+.cp22-xray-box {
+  position: relative;
+  container-type: size;
+}
+.cp22-xray .cp22-xray-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: none;
+  opacity: 1;
+  pointer-events: none;
+}
+.cp22-xray-frame path {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.cp22-xray-frame .cp22-frame-band {
+  stroke-width: 16px;
+  stroke-opacity: .26;
+}
+.cp22-xray-frame .cp22-frame-line {
+  stroke-width: 4.5px;
+  stroke-opacity: .96;
+}
+.cp22-xray-frame .cp22-frame-corner { animation: cp22-frame-breathe 2.8s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes cp22-frame-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translate(var(--dx), var(--dy)); }
+}
+
+/* ---- X-ray tutorial: the boxes a scan would draw, on one 12 s loop ---- */
+/* 촬영 (corners close in, a flash) → 인식 (yellow boxes, staggered by --i)
+   → 진단 (label spinner, box turns green) → 실행 (the value tag flips).
+   The layer has the drawing's proportions (--r) and fits like the drawing. */
+
+/* A box as the camera draws it: the name, then each board pin as a tag
+   above it; the live reading in a tag under it. */
+.cp22-ibb {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3.5px solid #FACC15;
+  border-radius: 9px;
+  transition: opacity .25s ease;
+}
+.cp22-ibb-tags {
+  position: absolute;
+  left: -3.5px;
+  bottom: calc(100% + 4px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+}
+.cp22-ibb-label {
+  min-width: 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #FACC15;
+  color: #422006;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color .2s, color .2s;
+}
+.cp22-ibb-pin {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.cp22-sot {
+  position: absolute;
+  left: -3.5px;
+  top: 100%;
+  margin-top: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #1C2433;
+  color: #fff;
+  font: 11px/17px ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+}
+.cp22-sot[hidden] { display: none; }
+
+/* ---- Camera dock (#cp22-dock[data-mode=camera]) ---- */
+/* Lengths: short 56 (symbol only), middle 132, long 228. */
+.cp22-dock .cp22-dock-close {
+  flex: none;
+  width: 56px;
+  min-width: 56px;
+  display: inline-grid;
+  place-items: center;
+}
+.cp22-dock .cp22-dock-phone {
+  flex: none;
+  white-space: nowrap;
+  --button-font: 17px;
+}
+.cp22-dock :is(.cp22-dock-cancel, .cp22-dock-shoot) {
+  flex: none;
+  white-space: nowrap;
+  --button-font: 17px;
+}
+.cp22-dock .cp22-dock-phone.is-mid,
+.cp22-dock .cp22-dock-cancel {
+  width: 132px;
+  min-width: 132px;
+}
+.cp22-dock .cp22-dock-phone.is-long,
+.cp22-dock .cp22-dock-shoot {
+  width: 228px;
+  min-width: 228px;
+}
+.cp22-dock .cp22-dock-shoot.is-mid {
+  width: 132px;
+  min-width: 132px;
+}
+/* 휴대폰 카메라 연결 and 스캔 after the first scan: an achromatic dark gray. */
+.cp22-dock :is(.cp22-dock-phone, .cp22-dock-shoot).is-dark {
+  --button-bg: #333333;
+  --button-hover: #444444;
+  --button-pressed: #222222;
+  --button-fg: #fff;
+  --button-focus: #C8C8C8;
+}
+.cp22-dock .cp22-dock-test {
+  flex: none;
+  width: 132px;
+  min-width: 132px;
+  white-space: nowrap;
+  --button-font: 17px;
+}
+/* 진단 중지: a pale red. */
+.cp22-dock .cp22-dock-test.is-stop {
+  --button-bg: #FFECEF;
+  --button-hover: #FFD9DF;
+  --button-pressed: #FFC7D0;
+  --button-fg: var(--danger, #D64545);
+}
+/* While a sketch uploads, the label gives way to a bar (run.css, .cp22-run-bar). */
+.cp22-dock :is(.cp22-dock-run, .cp22-dock-test).is-uploading { cursor: progress; }
+/* A removed button shrinking out (morphCameraDock). */
+.cp22-dock .cp22-dock-ghost { flex: none; }
+
+/* Compact row (fitDock) when the row is wider than its panel. */
+.cp22-dock.is-tight { padding: 10px; }
+.cp22-dock.is-tight > .cp22-dock-page { gap: 4px; }
+.cp22-dock.is-tight :is(.cp22-dock-run, .cp22-dock-shoot) {
+  width: 132px;
+  min-width: 132px;
+}
+.cp22-dock.is-tight :is(.cp22-dock-run, .cp22-dock-shoot) svg { display: none; }
+
+/* Two groups: 되돌아가기 · 휴대폰 카메라 연결 · 활성화 (취소 · 스캔 while
+   live) | 진단 · 동작 코드 실행. Each group has capsule ends on its outer
+   sides, counting only the buttons that show, and a wider space between. */
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn {
+  --button-radius: 8px;
+  --button-corner-shape: superellipse(1.3);
+}
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost):not(.btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost) ~ .btn) {
+  --button-radius: calc(var(--button-height) / 2) 8px 8px calc(var(--button-height) / 2);
+  --button-corner-shape: round superellipse(1.3) superellipse(1.3) round;
+}
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost):not(:has(~ .btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost))) {
+  --button-radius: 8px calc(var(--button-height) / 2) calc(var(--button-height) / 2) 8px;
+  --button-corner-shape: superellipse(1.3) round round superellipse(1.3);
+}
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost):not(.btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost) ~ .btn):not(:has(~ .btn:is(.cp22-dock-close, .cp22-dock-cancel, .cp22-dock-phone, .cp22-dock-shoot):not([hidden], .cp22-dock-ghost))) {
+  --button-radius: 999px;
+  --button-corner-shape: round;
+}
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost):not(.btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost) ~ .btn) {
+  --button-radius: calc(var(--button-height) / 2) 8px 8px calc(var(--button-height) / 2);
+  --button-corner-shape: round superellipse(1.3) superellipse(1.3) round;
+  margin-left: 8px;
+}
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost):not(:has(~ .btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost))) {
+  --button-radius: 8px calc(var(--button-height) / 2) calc(var(--button-height) / 2) 8px;
+  --button-corner-shape: superellipse(1.3) round round superellipse(1.3);
+}
+.cp22-dock[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost):not(.btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost) ~ .btn):not(:has(~ .btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost))) {
+  --button-radius: 999px;
+  --button-corner-shape: round;
+}
+.cp22-dock.is-tight[data-mode=camera] > .cp22-dock-page > .btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost):not(.btn:is(.cp22-dock-test, .cp22-dock-run):not([hidden], .cp22-dock-ghost) ~ .btn) {
+  margin-left: 6px;
+}
+
+/* The still-camera symbol is a filled shape only (a stroke would fill its lens ring). */
+svg.cp22-shot-icon,
+svg.cp22-shot-icon path {
+  stroke: none;
+  fill: currentColor;
+}
+
+/* ---- Diagnosis panel (동작 진단 / 모니터링) ---- */
+/* Under the camera: the title and the note in one row, the device cards
+   across the full width. Shown only while it has a view. */
+.cp22-test-pane { display: none; }
+.cp22-test-pane.is-program {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: min-content minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: var(--gry-100, #F3F5F9);
+}
+.workspace-section.cp2-guide-mode .cp22-test-pane.is-program,
+.cp22-test-pane.is-program:not([data-view]):not([data-leaving]) { display: none; }
+@supports (corner-shape: squircle) {
+  .cp22-test-pane,
+  .cp22-test-row,
+  .cp22-test-art,
+  .cp22-test-visual { corner-shape: superellipse(1.3); }
+}
+
+/* The head is flattened into the grid; its title takes the first cell. */
+.cp22-test-pane.is-program .cp22-test-head {
+  display: contents;
+  font-size: 19px;
+  line-height: 26px;
+  color: var(--gry-900, #1C2433);
+}
+.cp22-test-pane.is-program .cp22-test-head > strong {
+  flex: none;
+  grid-column: 1;
+  grid-row: 1;
+  padding: 2px 0 0 8px;
+}
+/* The panel's status line takes the camera note's look (above), placed over the camera. */
+.cp22-test-pane.is-program .cp22-test-note {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 20px;
+  padding: 0;
+  text-align: left;
+}
+.cp22-test-note-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: normal;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+}
+/* 해결 방법 / AI에게 요청: a text link. */
+.cp22-test-pane.is-program .cp22-test-help {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary, #457DED);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cp22-test-pane.is-program .cp22-test-help[hidden] { display: none; }
+
+/* One card per device side by side; many devices scroll sideways. */
+.cp22-test-list {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scroll-snap-type: x proximity;
+}
+
+/* Device card: top (picture, kind, name and pins, link state and status
+   chip), the state row, then the picture of its readings. */
+.cp22-test-row {
+  flex: 0 0 256px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+  scroll-snap-align: start;
+  box-sizing: border-box;
+  transition: box-shadow .2s ease;
+}
+.cp22-test-row.is-active,
+.cp22-test-row:hover { box-shadow: inset 0 0 0 2px var(--primary, #457DED); }
+.cp22-test-row:hover:not(.is-active) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary, #457DED) 40%, transparent); }
+/* The card of the device being checked blinks with its box. */
+.cp22-test-row.cp22-row-focus { animation: cp22-row-blink 1s ease-in-out infinite; }
+@keyframes cp22-row-blink {
+  0%, 100% { box-shadow: inset 0 0 0 3px #FACC15; }
+  50% { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, .12); }
+}
+.cp22-test-top {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+}
+.cp22-test-art {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--gry-100, #F3F5F9);
+}
+.cp22-test-art svg { width: 32px; height: 32px; }
+.cp22-test-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cp22-test-body b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--gry-900, #1C2433);
+}
+.cp22-test-kind {
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--gry-700, #66738B);
+}
+.cp22-test-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* Board pin tags in the device's colour on the board drawing. */
+.cp22-test-pin {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Top right: the link state, then the status chip. */
+.cp22-test-corner {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cp22-test-chip {
+  align-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--gry-200, #EAEDF3);
+  color: var(--gry-700, #66738B);
+}
+.cp22-test-corner .cp22-test-chip { align-self: auto; }
+.cp22-test-row.is-pass .cp22-test-chip {
+  background: #E3F6EA;
+  color: #16794A;
+}
+.cp22-test-row.is-fail .cp22-test-chip {
+  background: #FFECEF;
+  color: #BA344F;
+}
+
+/* Link state (수신 대기, 수신 중, 송신 완료 ...): gray while waiting, primary
+   with a soft pulse while data moves. The same class is the 반응이 없나요?
+   link in the state row. */
+.cp22-test-link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gry-700, #66738B);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cp22-test-link > span { text-decoration: none; }
+.cp22-test-link:hover { color: var(--gry-900, #1C2433); }
+.cp22-test-link .cp22-symbol {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--gry-500, #B9C1CF);
+}
+.cp22-test-link.is-on { color: var(--primary, #457DED); }
+.cp22-test-link.is-done,
+.cp22-test-link.is-done .cp22-symbol { color: var(--gry-800, #354055); }
+.cp22-test-link.is-error,
+.cp22-test-link.is-error .cp22-symbol { color: #BA344F; }
+.cp22-test-link.is-on .cp22-symbol {
+  color: var(--primary, #457DED);
+  animation: cp22-state 1.2s ease-in-out infinite;
+}
+
+/* State row: what the device is doing, or a question with its buttons. */
+.cp22-test-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 37px;
+  padding-top: 8px;
+  white-space: nowrap;
+  border-top: 1px solid var(--gry-200, #EAEDF3);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--gry-700, #66738B);
+}
+.cp22-test-state[hidden] { display: none; }
+.cp22-test-state .cp22-symbol {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--gry-500, #B9C1CF);
+}
+.cp22-test-state.is-on { color: var(--primary, #457DED); }
+.cp22-test-state.is-done,
+.cp22-test-state.is-done .cp22-symbol { color: var(--gry-800, #354055); }
+.cp22-test-state.is-error,
+.cp22-test-state.is-error .cp22-symbol { color: #BA344F; }
+.cp22-test-state.is-on .cp22-symbol {
+  color: var(--primary, #457DED);
+  animation: cp22-state 1.2s ease-in-out infinite;
+}
+@keyframes cp22-state { 50% { opacity: .35; } }
+.cp22-test-state.is-asking {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding-bottom: 2px;
+}
+.cp22-test-state.is-asking > span { color: var(--gry-900, #1C2433); }
+.cp22-test-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-left: auto;
+}
+.cp22-test-pane.is-program .cp22-test-actions .btn {
+  flex: none;
+  --button-height: 28px;
+  --button-padding: 10px;
+}
+
+/* The picture of the readings: a graph (run.css), or a symbol while empty. */
+.cp22-test-visual {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--blue-100, #F3F7FE);
+}
+.cp22-symbol {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.cp22-test-empty {
+  display: none;
+  color: var(--blue-500, #89B2FF);
+}
+.cp22-test-visual.is-empty .cp22-test-empty { display: block; }
+.cp22-test-visual.is-empty :is(.cp22-graph, .cp22-graph-rail) { display: none; }
+
+/* 모니터링: what the board reads and drives, without verdicts and questions. */
+.cp22-test-pane.is-program:is([data-view=monitor], [data-leaving=monitor]) :is(.cp22-test-chip, .cp22-test-actions) { display: none; }
+
+/* While the panel slides in or out under the camera, the pane clips it. */
+.workspace-viewfinder-pane.cp22-sliding { overflow: hidden; }
+
+/* Wide windows: the camera on the left, the panel in the right column with
+   its cards one under the other. A card with the range slider keeps the
+   tall graph; the others are shorter. */
+@media (min-width: 1001px) {
+  .workspace-section.cp22-side[data-side=test] .workspace-viewfinder-pane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--cp22-side);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .workspace-section.cp22-side[data-side=test] .workspace-viewfinder-pane > .cp22-test-pane.is-program {
+    grid-column: 2;
+    grid-row: 1;
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    padding: 16px 16px calc(var(--cp22-foot) + 12px);
+  }
+  .workspace-section.cp22-side[data-side=test] .cp22-test-pane.is-program .cp22-test-note {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .workspace-section.cp22-side[data-side=test] .cp22-test-pane.is-program .cp22-test-list {
+    grid-column: 1;
+    grid-row: 3;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y proximity;
+  }
+  .workspace-section.cp22-side[data-side=test] .cp22-test-pane.is-program .cp22-test-row {
+    flex: 1 0 280px;
+    min-height: 280px;
+  }
+  .workspace-section.cp22-side[data-side=test] .cp22-test-pane.is-program .cp22-test-visual { min-height: 160px; }
+  .workspace-section.cp22-side[data-side=test] .cp22-test-pane.is-program .cp22-test-row:not(:has(.cp22-tune)) {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  .workspace-section.cp22-side[data-side=test] .cp22-test-pane.is-program .cp22-test-row:not(:has(.cp22-tune)) .cp22-test-visual {
+    flex: 0 0 80px;
+    min-height: 80px;
+  }
+}
+
+/* ---- Box decorations on the camera image ---- */
+/* One device at a time: its box blinks (border and fill), the others fade,
+   a passed box carries a check, and the box shows its current value. */
+@keyframes cp22-focus-blink {
+  0%, 100% { border-color: #FACC15; background-color: rgba(250, 204, 21, .26); box-shadow: 0 0 0 3px rgba(250, 204, 21, .45); }
+  50% { border-color: rgba(250, 204, 21, .12); background-color: rgba(250, 204, 21, 0); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+}
+.cp2-workspace .bbox-overlay .bounding-box.cp22-box-focus { animation: cp22-focus-blink 1s ease-in-out infinite; }
+.cp2-workspace .bbox-overlay .bounding-box.cp22-box-dim { opacity: .35; }
+.cp2-workspace .bbox-overlay .bounding-box.cp22-box-done::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #22c55e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
+}
+.cp22-box-value {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #1C2433;
+  color: #fff;
+  font: 12px/18px ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The box of the card pointed at: its name label turns primary, like a
+   selected box (whose label colour is !important in camera.css). */
+.bbox-overlay .bounding-box.cp22-ibb-hot .box-label {
+  background: var(--ds-color-primary, var(--primary, #457DED)) !important;
+  color: #fff;
+}
+
+/* ---- Focus tooltip (#cp22-focus-tip): follows the focused box ---- */
+/* What to do with the device, or the pin question; the tail points at the box. */
+.cp22-focus-tip {
+  --tip-bg: rgba(28, 36, 51, .92);
+  position: fixed;
+  z-index: 2147482500;
+  transform: translate(-50%, 10px);
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--tip-bg);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  transition: background-color .25s ease;
+}
+.cp22-focus-tip.is-above { transform: translate(-50%, calc(-100% - 10px)); }
+.cp22-focus-tip::before {
+  content: "";
+  position: absolute;
+  left: calc(50% + var(--tail-dx, 0px));
+  top: -7px;
+  width: 14px;
+  height: 8px;
+  transform: translateX(-50%);
+  background: var(--tip-bg);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transition: background-color .25s ease;
+}
+.cp22-focus-tip.is-above::before {
+  top: auto;
+  bottom: -7px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+/* The pin question comes in with a short pop from its tail's side. */
+@keyframes cp22-tip-pop {
+  0% { opacity: 0; scale: .9; }
+  60% { opacity: 1; scale: 1.03; }
+  100% { opacity: 1; scale: 1; }
+}
+.cp22-focus-tip.is-pop {
+  animation: cp22-tip-pop .32s cubic-bezier(.2, .8, .2, 1);
+  transform-origin: calc(50% + var(--tail-dx, 0px)) 0;
+}
+.cp22-focus-tip.is-pop.is-above { transform-origin: calc(50% + var(--tail-dx, 0px)) 100%; }
+/* A pin found elsewhere is asked in warning colours, with 예 / 아니요. */
+.cp22-focus-tip.is-ask {
+  --tip-bg: rgba(180, 83, 9, .96);
+  pointer-events: auto;
+  max-width: min(300px, calc(100vw - 16px));
+  background: var(--tip-bg);
+  text-align: left;
+}
+.cp22-focus-tip.is-ask p { margin: 0; }
+.cp22-focus-tip .cp22-tip-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+/* While a popup or dialog is open the tooltip steps out of the way. */
+body:has(.cp22-hw-pop) .cp22-focus-tip,
+body:has(.modal-backdrop:not(.hidden)) .cp22-focus-tip {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---- Pin mix-up toast: stays until closed, at the top of the window ---- */
+.cp22-watch-toasts {
+  position: fixed;
+  left: var(--cp22-toast-x, 50%);
+  top: 76px;
+  z-index: 5001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(var(--cp22-toast-w, 90vw), 720px);
+  pointer-events: none;
+}
+.cp22-watch-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid rgba(29, 36, 51, .4);
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: rgba(15, 23, 42, .94);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.5;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .3);
+  pointer-events: auto;
+}
+.cp22-watch-text {
+  min-width: 0;
+  word-break: keep-all;
+}
+.cp22-watch-toast .btn {
+  flex: none;
+  --button-bg: #457DED;
+  --button-hover: #2F66D6;
+  --button-pressed: #2557BF;
+}
+
+/* ---- LED failure popup (in the .cp22-hw-pop frame, assembly.css) ---- */
+/* One row per LED the camera did not see blink; then the likely cause and
+   the AI's choices. */
+.cp22-fail-card { width: min(480px, calc(100vw - 32px)); }
+.cp22-fail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cp22-fail-list > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--gry-100, #F4F6FA);
+}
+.cp22-fail-list > li:has(.cp22-fail-why) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px;
+}
+.cp22-fail-list .cp22-test-art { flex: none; }
+.cp22-fail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cp22-fail-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 15px;
+  color: #1C2433;
+}
+.cp22-fail-name > b { white-space: nowrap; }
+.cp22-fail-why {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 22px;
+  color: var(--gry-800, #354055);
+  word-break: keep-all;
+}
+.cp22-fail-ask {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--gry-600, #5B6577);
+}
+.cp22-fail-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gry-600, #5B6577);
+}
+.cp22-fail-wait > i {
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+.cp22-fail-causes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cp22-fail-causes:empty { display: none; }
+.cp22-fail-causes.is-in { animation: cp22-fail-in .26s cubic-bezier(.2, .8, .2, 1); }
+@keyframes cp22-fail-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.cp22-fail-causes .btn {
+  width: 100%;
+  white-space: normal;
+  --button-bg: #fff;
+  --button-hover: var(--gry-200, #EAEDF3);
+  --button-pressed: var(--gry-300, #E2E6ED);
+}
+.cp22-fail-likely {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #E8F0FE;
+  color: #2F66D6;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 18px;
+}
+
+/* ---- Upload popup: one card over the app, closed by itself ---- */
+.cp22-upload-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(28, 36, 51, .32);
+}
+.cp22-upload-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 260px;
+  padding: 28px 32px;
+  border-radius: 44px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(28, 36, 51, .18);
+}
+@supports (corner-shape: squircle) {
+  .cp22-upload-card { corner-shape: superellipse(1.3); }
+}
+.cp22-upload-card p {
+  margin: 0;
+  font-size: 15px;
+  color: #1C2433;
+}
+.cp22-upload-card > small {
+  max-width: 280px;
+  margin-top: -6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--gry-700, #66738B);
+  text-align: center;
+  word-break: keep-all;
+}
+/* 동작 코드 upload: a progress bar only (its fill keyframes are in run.css). */
+.cp22-upload-card.is-bar {
+  width: 320px;
+  min-width: 0;
+  padding: 32px;
+}
+.cp22-upload-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--primary, #457DED) 16%, transparent);
+  overflow: hidden;
+}
+.cp22-upload-bar > i {
+  display: block;
+  height: 100%;
+  width: 90%;
+  border-radius: 4px;
+  background: var(--primary, #457DED);
+  animation: cp22-upload-fill 24s cubic-bezier(.12, .7, .25, 1) both;
+  transition: width .22s ease-out;
+}
+.cp22-upload-bar > i.is-full {
+  width: 100%;
+  animation: none;
+}
+.cp22-upload-spin {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--primary, #457DED) 22%, transparent);
+  border-top-color: var(--primary, #457DED);
+  animation: cp22-spin .8s linear infinite;
+}
+
+/* ---- Camera picker menu (opens upward from its button) ---- */
+.custom-select-menu.cp22-cam-picker {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: auto;
+  min-width: 240px;
+  transform-origin: bottom left;
+}
+.custom-select-menu.cp22-cam-picker.hidden { transform: translateY(4px) scale(.98); }
+/* No camera of the computer's own. */
+.cp22-cam-picker-empty {
+  padding: 8px 10px 10px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--gry-700, #66738B);
+}
+
+/* ---- Phone link dialog: the QR code, the steps, 링크 복사 ---- */
+.cp22-phone-qr {
+  width: 220px;
+  margin: 4px auto 16px;
+}
+.cp22-phone-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--gry-200, #EAEDF3);
+}
+.cp22-phone-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.cp22-phone-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--gry-900, #1C2433);
+}
+.cp22-phone-steps b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blue-100, #F0F5FF);
+  color: var(--blue-800, #3668CF);
+  font-size: 13px;
+  line-height: 1;
+}
+.cp22-phone-copy { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  #viewfinder-container.cp22-tracking .bbox-overlay .bounding-box,
+  #viewfinder-container > .cp22-cam-note,
+  .cp22-focus-tip,
+  .cp22-focus-tip::before { transition: none; }
+  .cp22-test-row.cp22-row-focus {
+    animation: none;
+    box-shadow: inset 0 0 0 3px #FACC15;
+  }
+  .cp2-workspace .bbox-overlay .bounding-box.cp22-box-focus {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, .6);
+  }
+  .cp22-fail-wait > i,
+  .cp22-upload-spin { animation-duration: 2.4s; }
+  .cp22-test-row { transition: none; }
+}

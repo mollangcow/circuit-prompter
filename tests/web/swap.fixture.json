@@ -1,0 +1,12 @@
+{"title":"t","behavior":"b","layoutPreference":"row","board":"uno-r4-wifi","breadboardProfile":"measured-400-v1",
+"parts":[{"id":"btn1","catalogId":"pushbutton","name":"택트 스위치","purpose":"전원","inputMode":"internal-pullup","activeLevel":"LOW","pinOrder":["A1","B1","A2","B2"]},
+{"id":"ldr1","catalogId":"ldr","name":"조도센서","purpose":"밝기","pinOrder":["1","2"]},
+{"id":"r_ldr","catalogId":"resistor","name":"10kΩ 저항","purpose":"분압","value":"10000","pinOrder":["1","2"]},
+{"id":"pot1","catalogId":"potentiometer","name":"가변저항","purpose":"밝기","pinOrder":["VCC","WIPER","GND"]},
+{"id":"led_red","catalogId":"led-red","name":"빨강 단색 LED","purpose":"a","currentLimiting":"external","pinOrder":["A","K"]},
+{"id":"r_red","catalogId":"resistor","name":"220Ω 저항","purpose":"r","value":"220","pinOrder":["1","2"]},
+{"id":"led_yellow","catalogId":"led-yellow","name":"노랑 단색 LED","purpose":"a","currentLimiting":"external","pinOrder":["A","K"]},
+{"id":"r_yellow","catalogId":"resistor","name":"220Ω 저항","purpose":"r","value":"220","pinOrder":["1","2"]},
+{"id":"led_blue","catalogId":"led-blue","name":"파랑 단색 LED","purpose":"a","currentLimiting":"external","pinOrder":["A","K"]},
+{"id":"r_blue","catalogId":"resistor","name":"220Ω 저항","purpose":"r","value":"220","pinOrder":["1","2"]}],
+"nets":[{"id":"net_gnd","endpoints":["UNO:GND","ldr1:2","pot1:GND","r_red:2","r_yellow:2","r_blue:2","btn1:B1","btn1:B2"]},{"id":"net_5v","endpoints":["UNO:5V","r_ldr:1","pot1:VCC"]},{"id":"net_btn","endpoints":["UNO:D2","btn1:A1","btn1:A2"]},{"id":"net_ldr_analog","endpoints":["UNO:A5","ldr1:1","r_ldr:2"]},{"id":"net_pot_analog","endpoints":["UNO:A1","pot1:WIPER"]},{"id":"net_red_sig","endpoints":["UNO:D9","led_red:A"]},{"id":"net_red_cathode","endpoints":["led_red:K","r_red:1"]},{"id":"net_yellow_sig","endpoints":["UNO:D10","led_yellow:A"]},{"id":"net_yellow_cathode","endpoints":["led_yellow:K","r_yellow:1"]},{"id":"net_blue_sig","endpoints":["UNO:D11","led_blue:A"]},{"id":"net_blue_cathode","endpoints":["led_blue:K","r_blue:1"]}]}

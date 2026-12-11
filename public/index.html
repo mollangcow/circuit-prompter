@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CircuitPrompter</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/chat.css">
+  <link rel="stylesheet" href="css/plan.css">
+  <link rel="stylesheet" href="css/board.css">
+  <link rel="stylesheet" href="css/assembly.css">
+  <link rel="stylesheet" href="css/camera.css">
+  <link rel="stylesheet" href="css/diagnosis.css">
+  <link rel="stylesheet" href="css/run.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css/tutorial.css">
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body class="project-panel-collapsed">
+  <main class="main-container">
+    <aside id="project-side-panel" class="glass-panel project-side-panel project-panel">
+      <div class="project-side-title">프로젝트 목록</div>
+      <div id="project-side-list" class="project-side-list"></div>
+      <div class="project-side-create">
+        <button id="btn-show-tutorial" class="btn" type="button" data-button-variant="tertiary"><i data-feather="help-circle"></i> 사용 순서 보기</button>
+        <button id="btn-open-project-create" class="btn btn-primary" type="button"><i data-feather="plus"></i> 프로젝트 생성</button>
+      </div>
+    </aside>
+
+    <section class="glass-panel workspace-section viewfinder-section">
+      <div class="viewfinder-pane-heading">
+        <div class="viewfinder-title-cluster">
+          <button id="btn-project-panel-toggle" class="btn header-menu-btn viewfinder-project-toggle" type="button" aria-label="프로젝트 패널 열기" aria-expanded="false" aria-controls="project-side-panel" title="프로젝트 패널 열기">
+            <i data-feather="menu"></i>
+          </button>
+          <div class="viewfinder-pane-title">워크스페이스</div>
+          <span id="current-project-chip" class="current-project-chip hidden"></span>
+        </div>
+        <div class="viewfinder-heading-actions">
+          <button id="btn-settings" class="btn viewfinder-settings-btn" type="button"><svg class="settings-filled-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="m9.4 2-.5 2.2-1.6.9-2.2-.7-2.6 4.5 1.7 1.5v1.9l-1.7 1.5 2.6 4.5 2.2-.7 1.6.9.5 2.2h5.2l.5-2.2 1.6-.9 2.2.7 2.6-4.5-1.7-1.5v-1.9l1.7-1.5-2.6-4.5-2.2.7-1.6-.9-.5-2.2H9.4ZM12 8a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg> 설정</button>
+        </div>
+      </div>
+
+      <section id="project-create-workspace" class="project-create-workspace hidden" aria-label="새 프로젝트 생성">
+        <div class="project-create-card">
+          <h2>새 프로젝트</h2>
+          <div class="project-create-form">
+            <label for="new-project-name" class="cp22-sr-only">프로젝트 이름</label>
+            <input type="text" id="new-project-name" placeholder="프로젝트 이름" autocomplete="off">
+          </div>
+          <div class="project-create-actions">
+            <button id="cp22-create-cancel" class="btn" type="button" data-button-size="l">취소</button>
+            <button id="btn-create-project" class="btn btn-primary" type="button" disabled><i data-feather="plus"></i> 생성</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="workspace-body">
+        <div class="workspace-viewfinder-pane">
+          <div class="viewfinder-pane-toolbar">
+            <div class="viewfinder-hardware-controls">
+              <div class="top-board-wrap hardware-control hardware-board-control">
+                <label for="top-board-select">보드</label>
+                <select id="top-board-select" class="top-board-select hardware-select" hidden>
+                  <option value="arduino:avr:uno">Arduino UNO R3 / Classic</option>
+                  <option value="arduino:renesas_uno:unor4wifi">Arduino UNO R4 WiFi</option>
+                </select>
+              </div>
+              <div class="top-port-wrap hardware-control hardware-port-control">
+                <label for="top-port-select">포트</label>
+                <select id="top-port-select" class="top-board-select hardware-select hardware-port-select" hidden>
+                  <option value="">포트 검색 중…</option>
+                </select>
+                <button id="top-port-trigger" class="serial-port-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="top-port-menu">
+                  <span id="top-port-preview" class="serial-port-preview-label">포트 검색 중…</span>
+                </button>
+                <div id="top-port-menu" class="serial-port-menu hidden" role="listbox" aria-label="포트 선택"></div>
+                <button id="btn-top-port-refresh" class="btn btn-top-port-refresh hardware-refresh-btn" type="button" title="포트 새로고침" aria-label="포트 새로고침">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.13 -3.36L23 10"></path>
+                    <path d="M1 14l5.36 4.36A9 9 0 0 0 20.49 15"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="viewfinder-container" id="viewfinder-container">
+            <div id="media-wrapper" class="media-wrapper">
+              <video id="webcam" autoplay playsinline muted></video>
+              <img id="snapshot-preview" class="hidden" alt="">
+              <div id="bbox-overlay" class="bbox-overlay"></div>
+              <div id="pin-donut-layer" class="pin-donut-layer hidden"></div>
+            </div>
+            <div class="viewfinder-edge-blur" aria-hidden="true"></div>
+            <div id="viewfinder-toast" class="viewfinder-toast hidden" role="status" aria-live="polite"></div>
+            <div id="scan-choice-panel" class="scan-choice-panel hidden">
+              <div class="scan-choice-card">
+                <h3 id="scan-choice-title">뷰파인더 생성</h3>
+                <p id="scan-choice-desc">카메라를 선택하고 뷰파인더를 생성해 주세요.</p>
+                <div class="scan-choice-controls">
+                  <div id="scan-choice-camera-wrap" class="scan-choice-camera-wrap hidden">
+                    <select id="scan-choice-camera-select" class="scan-choice-camera-select" aria-label="뷰파인더 카메라 선택" hidden></select>
+                  </div>
+                  <div class="scan-choice-actions">
+                    <button id="btn-choice-live" class="btn btn-primary scan-choice-btn" type="button">
+                      <svg class="camera-fill-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M4.5 6A2.5 2.5 0 0 0 2 8.5v7A2.5 2.5 0 0 0 4.5 18h8a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 12.5 6h-8Z"></path>
+                        <path d="m17.2 9.18 3.1-2.05A1.1 1.1 0 0 1 22 8.05v7.9a1.1 1.1 0 0 1-1.7.92l-3.1-2.05a1.55 1.55 0 0 1-.7-1.29v-3.06c0-.52.26-1.01.7-1.29Z"></path>
+                      </svg>
+                      카메라 활성화
+                    </button>
+                    <button id="btn-choice-cancel" class="btn scan-choice-btn scan-choice-cancel hidden" type="button"><i data-feather="x"></i> 취소</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="scan-loading" class="overlay-loading hidden">
+              <div class="spinner"></div>
+              <p>AI가 부품을 인식하고 있습니다…</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="console-section chat-section">
+          <div class="chat-history-frame">
+            <div class="chat-history has-empty-state" id="chat-history">
+              <div id="chat-mode-guide" class="chat-empty-state" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="chat-input-container">
+            <div id="chat-slash-popup" class="slash-popup hidden glass-panel">
+              <div id="chat-slash-multi-hint" class="slash-multi-hint">Shift ↑↓ 범위 선택, Ctrl/Cmd 클릭 복수 선택, Enter 삽입</div>
+              <ul id="chat-slash-list"></ul>
+            </div>
+            <div id="chat-input" class="rich-chat-input" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="바꾸고 싶은 내용을 알려 주세요"></div>
+            <button id="btn-send" class="btn btn-primary btn-icon is-send-hidden" type="button" aria-label="보내기"><i data-feather="arrow-up"></i></button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <h3 id="settings-title"><svg class="settings-filled-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="m9.4 2-.5 2.2-1.6.9-2.2-.7-2.6 4.5 1.7 1.5v1.9l-1.7 1.5 2.6 4.5 2.2-.7 1.6.9.5 2.2h5.2l.5-2.2 1.6-.9 2.2.7 2.6-4.5-1.7-1.5v-1.9l1.7-1.5-2.6-4.5-2.2.7-1.6-.9-.5-2.2H9.4ZM12 8a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg> 설정</h3>
+        <button class="btn-close" type="button" data-close-modal="modal-settings" aria-label="닫기"><i data-feather="x"></i></button>
+      </div>
+      <div class="modal-body" id="settings-body"></div>
+    </div>
+  </div>
+
+  <div id="app-toast" class="app-toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

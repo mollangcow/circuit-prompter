@@ -1,0 +1,1096 @@
+/* Chat panel: message list, bubbles, streamed typing, the input with part
+   mentions and the "/" menu, the copy button and voice input.
+   The chat column itself (.console-section) is laid out in layout.css. */
+
+:root {
+  --ds-chat-composer-height: 56px;
+  --ds-chat-composer-gap: 0.55rem;
+  --ds-chat-composer-radius: 28px;
+  --ds-chat-composer-line-height: 1.45;
+  --ds-chat-composer-padding-y: 0.95rem;
+  --ds-chat-composer-max-lines: 7;
+  --ds-chat-composer-focus-ring: rgba(29, 36, 51, 0.32);
+}
+
+/* The page-wide font-weight rule leaves the chat out; authored text keeps the browser's weights. */
+.chat-section,
+.chat-section :where(.message-content, .message-content *) {
+  font-weight: revert;
+}
+
+/* ---------- Message list ---------- */
+
+.chat-history-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+  overflow: visible;
+}
+
+#chat-history {
+  --chat-history-fade-size: 28px;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-bottom: 0;
+  padding: 0.75rem 12px 1rem 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  transition: opacity 180ms ease;
+  /* Top and bottom edges fade out while there is more to scroll that way. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--chat-history-fade-size), #000 calc(100% - var(--chat-history-fade-size)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--chat-history-fade-size), #000 calc(100% - var(--chat-history-fade-size)), transparent 100%);
+}
+
+#chat-history.is-scroll-top {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--chat-history-fade-size)), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--chat-history-fade-size)), transparent 100%);
+}
+
+#chat-history.is-scroll-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--chat-history-fade-size), #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--chat-history-fade-size), #000 100%);
+}
+
+#chat-history.is-scroll-top.is-scroll-bottom {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#chat-history::-webkit-scrollbar {
+  width: 6px;
+}
+
+#chat-history::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.13);
+  border-radius: 10px;
+}
+
+#chat-history.has-empty-state {
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+/* ---------- Empty state (its content comes from the planning feature) ---------- */
+
+.chat-empty-state {
+  width: min(100%, 430px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  color: #475569;
+}
+
+#chat-mode-guide[hidden] {
+  display: none;
+}
+
+/* The start screen (no plan yet): the guide fills the column and the input sits in its middle. */
+.workspace-section.cp2-chat-only {
+  --cp22-chat-width: max(66.667%, min(100%, 400px));
+}
+
+.workspace-section.cp2-chat-only .console-section:has(#chat-history.has-empty-state) {
+  position: relative;
+}
+
+.workspace-section.cp2-chat-only .console-section:has(#chat-history.has-empty-state) #chat-history {
+  position: static;
+}
+
+.workspace-section.cp2-chat-only #chat-history.has-empty-state #chat-mode-guide {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  margin: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.workspace-section.cp2-chat-only .console-section:has(#chat-history.has-empty-state) > .chat-input-container {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  z-index: 2;
+}
+
+.workspace-section.cp2-chat-only .console-section:has(#chat-history.has-empty-state) #chat-input {
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(28, 36, 51, 0.045), inset 0 0 0 1px #E2E6ED;
+}
+
+/* ---------- Bubbles ---------- */
+
+.chat-message {
+  display: flex;
+  gap: 1rem;
+  min-width: 0;
+  width: 100%;
+  align-items: flex-start;
+}
+
+#chat-history > .chat-message {
+  position: relative;
+}
+
+#chat-history .chat-message.assistant {
+  max-width: min(100%, 660px);
+  align-self: flex-start;
+}
+
+#chat-history .chat-message.user {
+  flex-direction: row-reverse;
+  max-width: min(86%, 560px);
+  align-self: flex-end;
+  margin-left: auto;
+}
+
+@media (max-width: 560px) {
+  #chat-history .chat-message.user {
+    max-width: 90%;
+  }
+}
+
+.chat-message.assistant[hidden] {
+  display: none;
+}
+
+/* Avatars stay in the markup (the entry animation moves them) but are not shown. */
+.chat-message .avatar {
+  display: none;
+}
+
+.chat-message.user .message-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 85%;
+  min-width: 0;
+}
+
+#chat-history .message-content {
+  box-sizing: border-box;
+  max-width: 85%;
+  min-width: 0;
+  padding: 0.8rem 1.2rem;
+  overflow: hidden;
+  border-radius: var(--ds-chat-composer-radius);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+@supports (corner-shape: squircle) {
+  #chat-history .chat-message .message-content {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+#chat-history .chat-message .message-content :is(p, li) {
+  font-size: 17px;
+  font-weight: 400;
+}
+
+#chat-history .chat-message .message-content :is(strong, b, h1, h2, h3, h4) {
+  font-weight: 600;
+}
+
+/* My bubbles: light blue with dark text. */
+#chat-history .chat-message.user .message-content {
+  max-width: 100%;
+  border: 0;
+  background: var(--blue-200);
+  color: var(--gry-900);
+}
+
+#chat-history .chat-message.user .message-content code {
+  background: rgba(255, 255, 255, 0.6);
+  color: inherit;
+}
+
+/* The AI's bubbles: light gray, as wide as their text. */
+#chat-history .chat-message.assistant .message-content {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  border: 0;
+  background: var(--gry-100);
+  color: #354055;
+  line-height: 1.7;
+  /* Buttons inside a reply (plan cards) sit on the gray. */
+  --button-tertiary: var(--gry-300);
+  --button-tertiary-hover: var(--gry-400);
+  --button-tertiary-pressed: var(--gry-500);
+  --button-secondary: var(--gry-300);
+  --button-secondary-hover: var(--gry-400);
+  --button-secondary-pressed: var(--gry-500);
+}
+
+#chat-history .chat-message.assistant .message-content :where(p, li, blockquote) {
+  color: #354055;
+  line-height: 1.7;
+}
+
+#chat-history .chat-message.assistant .message-content :where(h1, h2, h3, h4, h5, h6) {
+  margin-top: 1.05rem;
+  margin-bottom: 0.46rem;
+  color: #1f2937;
+  line-height: 1.35;
+}
+
+#chat-history .chat-message.assistant .message-content :where(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0.18rem;
+}
+
+#chat-history .chat-message.assistant .message-content hr {
+  margin: 1.1rem 0 0.92rem;
+  border: 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.32);
+}
+
+#chat-history .chat-message.assistant .message-content hr:first-child {
+  margin-top: 0.32rem;
+}
+
+/* A warning reply keeps the gray fill with a red outline. */
+#chat-history .chat-message.is-warning .message-content {
+  border: 1px solid #E57986;
+  color: #303743;
+}
+
+#chat-history .chat-message.is-warning .message-content :is(p, li, strong) {
+  color: inherit;
+}
+
+/* Numbered steps in a reply: a white card, each step with a round number. */
+#chat-history .chat-message.assistant .message-content ol {
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: auto;
+  max-width: none;
+  margin: 10px -0.4rem 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  list-style: none;
+  counter-reset: cp22-step;
+}
+
+#chat-history .chat-message.assistant .message-content ol:not(:last-child) {
+  margin-bottom: 10px;
+}
+
+@supports (corner-shape: squircle) {
+  #chat-history .chat-message.assistant .message-content ol {
+    corner-shape: superellipse(1.3);
+  }
+}
+
+#chat-history .chat-message.assistant .message-content ol > li {
+  position: relative;
+  min-height: 24px;
+  margin: 0;
+  padding-left: 34px;
+  counter-increment: cp22-step;
+}
+
+#chat-history .chat-message.assistant .message-content ol > li > p {
+  margin: 0;
+}
+
+#chat-history .chat-message.assistant .message-content ol > li::before {
+  content: counter(cp22-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blue-100);
+  color: var(--blue-800);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Markdown inside a bubble. */
+.message-content > * {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.message-content p,
+.message-content li {
+  overflow-wrap: anywhere;
+}
+
+.message-content a {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.message-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.message-content ol,
+.message-content ul {
+  margin-left: 0;
+  padding-left: 1.2rem;
+}
+
+.message-content code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.message-content pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: 0.5rem;
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid rgba(15, 23, 42, 0.36);
+  border-radius: 6px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  scrollbar-color: rgba(148, 163, 184, 0.72) transparent;
+  scrollbar-width: thin;
+}
+
+.message-content pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* ---------- Waiting and typing ---------- */
+
+/* Three bouncing dots while the reply is prepared. */
+#chat-history .chat-message.assistant.is-thinking .message-content {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: auto;
+  min-width: 0;
+  max-width: max-content;
+  padding: 0.6rem 0.8rem;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  min-width: 2.05rem;
+  height: 1rem;
+}
+
+.thinking-dots span {
+  display: block;
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: var(--ds-color-primary);
+  opacity: 0.48;
+  animation: thinkingDotWave 1.05s ease-in-out infinite;
+}
+
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+@keyframes thinkingDotWave {
+  0%, 72%, 100% { opacity: 0.42; transform: translateY(0) scale(0.92); }
+  34% { opacity: 1; transform: translateY(-0.34rem) scale(1.05); }
+  52% { opacity: 0.72; transform: translateY(0.08rem) scale(0.98); }
+}
+
+/* A caret at the end of the text while the reply streams in. */
+.cp2-streaming .message-content::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -2px;
+  background: var(--ds-color-primary);
+  animation: cp2-caret 1s infinite;
+}
+
+@keyframes cp2-caret {
+  50% { opacity: 0.2; }
+}
+
+/* Each character fades in out of a slight blur (typing.js sets its delay). */
+.cp2-type-ch {
+  opacity: 0;
+  filter: blur(3px);
+  animation: cp2-type-in 0.45s cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
+}
+
+@keyframes cp2-type-in {
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* ---------- Copy button ---------- */
+
+.cp2-copy-btn {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: transparent;
+  color: #6c778a;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.cp2-copy-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+#chat-history > .chat-message:hover > .cp2-copy-btn,
+.cp2-copy-btn:focus-visible,
+.cp2-copy-btn.is-copied {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cp2-copy-btn:hover {
+  background: var(--ds-fill-subtle);
+  color: #344158;
+}
+
+.cp2-copy-btn:active {
+  background: var(--ds-fill-subtle-hover);
+}
+
+.cp2-copy-btn:focus-visible {
+  outline: 2px solid #1C2433;
+  outline-offset: 1px;
+}
+
+.cp2-copy-btn.is-copied {
+  color: #1C2433;
+}
+
+/* ---------- Input ---------- */
+
+.chat-input-container {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ds-chat-composer-gap);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  transition: margin-top 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.console-section > .chat-input-container {
+  width: var(--cp22-chat-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Locked while the choice cards wait for an answer. */
+.chat-input-container.is-chat-input-locked {
+  opacity: 0.55;
+}
+
+#chat-input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--ds-chat-composer-height);
+  max-height: calc((var(--ds-chat-composer-line-height) * 1em * var(--ds-chat-composer-max-lines)) + (var(--ds-chat-composer-padding-y) * 2));
+  padding: var(--ds-chat-composer-padding-y) 1.18rem;
+  overflow-y: auto;
+  border: 1px solid var(--ds-border-control);
+  border-radius: var(--ds-chat-composer-radius);
+  corner-shape: var(--ds-pill-shape);
+  outline: none;
+  background: var(--gry-100);
+  box-shadow: inset 0 0 0 0 rgba(29, 36, 51, 0);
+  color: var(--ds-text-strong);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-prompt-input-font-weight);
+  line-height: var(--ds-chat-composer-line-height);
+  white-space: pre-wrap;
+  word-break: break-word;
+  scrollbar-color: rgba(148, 163, 184, 0.72) transparent;
+  scrollbar-width: thin;
+  transition: border-color var(--ds-duration-base) var(--ds-ease-standard), box-shadow var(--ds-duration-base) var(--ds-ease-standard), background var(--ds-duration-base) var(--ds-ease-standard);
+}
+
+#chat-input:focus {
+  border-color: var(--ds-color-primary);
+  box-shadow: inset 0 0 0 1px var(--ds-color-primary);
+  outline: none;
+}
+
+#chat-input::before {
+  color: var(--gry-600);
+}
+
+#chat-input:empty::before,
+#chat-input.is-empty::before {
+  content: attr(data-placeholder);
+  display: block;
+  font-weight: 400;
+  line-height: calc(var(--ds-chat-composer-height) - (var(--ds-chat-composer-padding-y) * 2) - 2px);
+  pointer-events: none;
+}
+
+.chat-input-container.is-chat-input-locked #chat-input {
+  border-color: rgba(148, 163, 184, 0.28);
+  box-shadow: none;
+  color: var(--ds-text-muted);
+  cursor: not-allowed;
+}
+
+/* Scroll bars of the input and of code blocks: thin, on a transparent track. */
+#chat-input::-webkit-scrollbar,
+.message-content pre::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+#chat-input::-webkit-scrollbar-track,
+.message-content pre::-webkit-scrollbar-track,
+#chat-input::-webkit-scrollbar-corner,
+.message-content pre::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+#chat-input::-webkit-scrollbar-thumb,
+.message-content pre::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.72);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background-clip: padding-box;
+}
+
+/* The hidden send button: the round mic/send button (below) sends through it. */
+.chat-input-container #btn-send {
+  display: none;
+}
+
+/* ---------- Mention chips ---------- */
+
+#chat-input .mention-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  box-sizing: border-box;
+  height: calc(var(--ds-chat-composer-line-height) * 1em);
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.54rem;
+  vertical-align: middle;
+  transform: translateY(-0.03em);
+  border: 1px solid var(--ds-color-primary-border);
+  border-radius: var(--ds-radius-pill);
+  corner-shape: var(--ds-pill-shape);
+  background: var(--ds-color-primary-soft);
+  color: var(--ds-color-primary);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-button-font-weight);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* While dragged or inside a text selection. */
+#chat-input .mention-chip.is-dragging::after,
+#chat-input .mention-chip.is-selection-highlighted::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(96, 165, 250, 0.44);
+  box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.42);
+  pointer-events: none;
+}
+
+/* ---------- "/" part menu ---------- */
+
+.slash-popup {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0.6rem;
+  right: auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 1.2rem);
+  max-height: min(420px, 48vh);
+  padding: 0;
+  overflow: hidden;
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-weight: var(--ds-button-font-weight);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.985);
+  transform-origin: bottom center;
+  transition: opacity 0.16s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+
+/* Against the shared .glass-panel rule, which removes panel borders with !important. */
+.slash-popup.glass-panel {
+  border: 1px solid rgba(148, 163, 184, 0.42) !important;
+}
+
+/* Closed, the menu stays laid out (invisible) so opening and closing can fade. */
+.slash-popup.hidden {
+  display: flex !important;
+}
+
+.slash-popup.slash-popup-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.16s ease, transform 0.18s ease, visibility 0s linear 0s;
+}
+
+.slash-popup.slash-popup-closing {
+  opacity: 0;
+  visibility: visible;
+  pointer-events: none;
+  transform: translateY(6px) scale(0.985);
+}
+
+.slash-popup .slash-multi-hint {
+  position: relative;
+  top: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.58rem 0.75rem;
+  border-top: 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: var(--ds-button-font-weight);
+  line-height: 1.35;
+  text-align: left;
+  user-select: none;
+}
+
+.slash-popup ul {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.58rem 0.48rem 0.48rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.slash-popup li.slash-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  padding: 0.48rem 0.72rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  corner-shape: var(--ds-pill-shape);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.slash-popup li.slash-item.active,
+.slash-popup li.slash-item:hover {
+  background: rgba(29, 36, 51, 0.14);
+  border-color: rgba(29, 36, 51, 0.24);
+}
+
+.slash-popup li.slash-item.multi-selected {
+  background: rgba(29, 36, 51, 0.18);
+  border-color: rgba(29, 36, 51, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(29, 36, 51, 0.12);
+}
+
+.slash-popup li.slash-item.active.multi-selected,
+.slash-popup li.slash-item.multi-selected:hover {
+  background: rgba(29, 36, 51, 0.24);
+  border-color: rgba(29, 36, 51, 0.58);
+}
+
+/* The check circle in front of each part; filled when the part is selected. */
+.slash-popup li.slash-item::before {
+  content: "✓";
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 999px;
+  corner-shape: var(--ds-pill-shape);
+  background: rgba(148, 163, 184, 0.12);
+  color: transparent;
+  font-size: 0.8rem;
+  font-weight: 900;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.slash-popup li.slash-item.multi-selected::before {
+  border-color: var(--ds-color-primary);
+  background: var(--ds-color-primary);
+  color: #ffffff;
+  transform: scale(1.02);
+}
+
+.slash-popup li,
+.slash-popup li * {
+  font-weight: var(--ds-button-font-weight);
+}
+
+.slash-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.slash-item-name {
+  overflow: hidden;
+  color: #0f172a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slash-item-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+/* The three tags under a part's name: 입력/출력/기타, its kind, its pins. */
+.slash-popup :is(.slash-io-badge, .slash-type-chip, .slash-pin-chip) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  box-sizing: border-box;
+  height: 22px;
+  min-height: 22px;
+  padding: 0 0.5rem;
+  border-radius: var(--ds-radius-pill);
+  corner-shape: var(--ds-pill-shape);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.slash-popup :is(.slash-io-badge, .slash-type-chip) {
+  border: 1px solid var(--ds-color-primary-border);
+  background: var(--ds-color-primary-soft);
+  color: var(--ds-color-primary);
+}
+
+.slash-popup .slash-io-badge {
+  flex-shrink: 0;
+  min-width: 38px;
+}
+
+.slash-popup .slash-io-badge.slash-io-input {
+  border-color: rgba(14, 165, 233, 0.34);
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.slash-popup .slash-io-badge.slash-io-output {
+  border-color: rgba(249, 115, 22, 0.38);
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.slash-popup .slash-io-badge.slash-io-other {
+  border-color: rgba(148, 163, 184, 0.4);
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.slash-popup .slash-pin-chip {
+  min-width: 2.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.86);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+/* ---------- Mic / send button and voice input ---------- */
+
+/* Mic with nothing typed, send arrow with text; the two symbols cross-fade. */
+.cp22-mic {
+  position: relative;
+  flex: 0 0 var(--ds-chat-composer-height);
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: var(--ds-chat-composer-height);
+  height: var(--ds-chat-composer-height);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-primary);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cp22-mic:hover {
+  background: var(--ds-color-primary-hover);
+}
+
+.cp22-mic:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.cp22-mic-icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cp22-mic-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.cp22-mic .is-send {
+  opacity: 0;
+  transform: translateY(6px) scale(0.7);
+}
+
+.cp22-mic.is-send .is-mic {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.7);
+}
+
+.cp22-mic.is-send .is-send {
+  opacity: 1;
+  transform: none;
+}
+
+/* The X (취소) beside the button while listening; folded away otherwise. */
+.cp22-mic-cancel {
+  flex: 0 0 0;
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 0;
+  min-width: 0;
+  height: var(--ds-chat-composer-height);
+  margin-left: calc(var(--ds-chat-composer-gap) * -1);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--button-secondary, var(--ds-fill-subtle));
+  color: var(--button-ink, #344158);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+  transition: flex-basis 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), margin-left 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.15s ease;
+}
+
+.cp22-mic-cancel:hover {
+  background: var(--button-secondary-hover, var(--ds-fill-subtle-hover));
+}
+
+.cp22-mic-cancel svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.chat-input-container.is-voice .cp22-mic-cancel {
+  flex-basis: var(--ds-chat-composer-height);
+  width: var(--ds-chat-composer-height);
+  margin-left: 0;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* Listening: the typed text is hidden under the level bars, the words heard and the timer. */
+.cp22-voice {
+  display: none;
+}
+
+.chat-input-container.is-voice #chat-input {
+  color: transparent;
+  caret-color: transparent;
+}
+
+.chat-input-container.is-voice #chat-input::before {
+  content: '';
+}
+
+.chat-input-container.is-voice .cp22-voice {
+  position: absolute;
+  left: 18px;
+  right: calc(var(--ds-chat-composer-height) * 2 + 34px);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.cp22-voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+}
+
+.cp22-voice-bars i {
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--ds-color-primary);
+  transform: scaleY(var(--h, 0.12));
+  transform-origin: center;
+  transition: transform 80ms linear;
+}
+
+.cp22-voice-text {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0 12px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Longer than the space: the newest words stay in view, the start fades. */
+.cp22-voice-text.is-long {
+  justify-content: flex-end;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px);
+  mask-image: linear-gradient(90deg, transparent, #000 28px);
+}
+
+.cp22-voice-text > span {
+  flex: none;
+}
+
+.cp22-voice-text b {
+  color: var(--gry-900);
+  font-weight: 500;
+}
+
+.cp22-voice-text em {
+  color: var(--gry-500);
+  font-style: normal;
+}
+
+.cp22-voice-time {
+  color: var(--gry-700);
+  font: 600 14px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #chat-history,
+  .chat-input-container,
+  .cp22-mic-icon,
+  .cp22-mic-cancel {
+    transition: none;
+  }
+
+  .thinking-dots span,
+  .cp2-streaming .message-content::after {
+    animation: none;
+  }
+
+  .cp2-type-ch {
+    opacity: 1;
+    filter: none;
+    animation: none;
+  }
+}
